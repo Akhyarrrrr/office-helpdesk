@@ -3,10 +3,8 @@
 **/node_modules/
 **/dist/
 **/.angular/
-**/TestResults/
 .data/
 .local/
-.superpowers/
 .env
 .env.*
 !.env.example
@@ -15,7 +13,9 @@
 *.pfx
 *.pem
 *.key
-playwright-report/
-test-results/
-videos/
-.impeccable/review/
+.impeccable/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

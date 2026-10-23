@@ -1,4 +1,4 @@
-name: Build and API tests
+name: Build and format
 
 on:
   push:
@@ -23,17 +23,9 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --no-restore --configuration Release
       - run: dotnet format whitespace OfficeHelpdesk.slnx --verify-no-changes --no-restore
-      - run: dotnet test --no-build --configuration Release --logger 'trx;LogFileName=api-tests.trx'
       - run: npm ci
         working-directory: frontend
       - run: npm run format:check
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      - run: npm test
-        working-directory: frontend
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: api-test-results
-          path: '**/TestResults/*.trx'

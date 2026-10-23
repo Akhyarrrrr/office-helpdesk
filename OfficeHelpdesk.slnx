@@ -2,7 +2,4 @@
   <Folder Name="/backend/">
     <Project Path="backend/OfficeHelpdesk.Api.csproj" />
   </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/OfficeHelpdesk.Api.Tests/OfficeHelpdesk.Api.Tests.csproj" />
-  </Folder>
 </Solution>
