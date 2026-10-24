@@ -1,0 +1,261 @@
+<section
+  class="page-shell detail-shell page-enter"
+  aria-labelledby="detail-title"
+  [attr.aria-busy]="loading()"
+>
+  <div class="detail-navigation">
+    <a class="back-link" [routerLink]="backLink"
+      ><app-icon name="back" />{{
+        auth.user()?.role === 'Technician' ? 'Back to Ticket queue' : 'Back to My tickets'
+      }}</a
+    >
+    <button mat-button type="button" (click)="load()" [disabled]="loading() || busy()">
+      <span class="button-content"><app-icon name="refresh" />Refresh ticket</span>
+    </button>
+  </div>
+  @if (feedback()) {
+    <p class="feedback" role="status">{{ feedback() }}</p>
+  }
+  @if (failure()) {
+    <div class="notice" role="alert">
+      <p>{{ failure() }}</p>
+      <button mat-stroked-button (click)="load()" [disabled]="busy() || loading()">
+        Refresh details
+      </button>
+    </div>
+  }
+  @if (loading()) {
+    <div class="panel state-panel" role="status">
+      <h1 id="detail-title">Loading ticket...</h1>
+      <mat-progress-bar mode="indeterminate" aria-label="Loading ticket" />
+    </div>
+  } @else if (error() === 'missing') {
+    <div class="panel state-panel">
+      <h1 id="detail-title">Ticket not found</h1>
+      <p>This ticket is unavailable or you don't have access to it.</p>
+      <a mat-stroked-button routerLink="/tickets">Return to tickets</a>
+    </div>
+  } @else if (error()) {
+    <div class="panel state-panel" role="alert">
+      <h1 id="detail-title">We couldn't load this ticket</h1>
+      <p>Check your connection, then try again. Any text you entered is kept.</p>
+      <button mat-stroked-button (click)="load()">Try again</button>
+    </div>
+  } @else if (ticket(); as item) {
+    <header class="page-heading">
+      <div>
+        <p class="reference">{{ item.reference }}</p>
+        <h1 id="detail-title">{{ item.title }}</h1>
+      </div>
+      <span
+        class="status"
+        [class.resolved]="item.status === 'Resolved'"
+        [class.in-progress]="item.status === 'InProgress'"
+        >{{ statuses[item.status] }}</span
+      >
+    </header>
+    <div class="detail-layout">
+      <div class="detail-main">
+        <div class="panel detail-panel">
+          <section class="description">
+            <h2>Description</h2>
+            <p>{{ item.description }}</p>
+          </section>
+          @if (item.resolutionNote) {
+            <section class="description">
+              <h2>{{ item.status === 'Resolved' ? 'Resolution' : 'Previous resolution' }}</h2>
+              <p>{{ item.resolutionNote }}</p>
+              <p class="entry-meta">{{ item.resolvedAt | date: 'medium' }}</p>
+            </section>
+          }
+        </div>
+        <section class="panel workflow-panel" aria-labelledby="workflow-title">
+          <h2 id="workflow-title">Next action</h2>
+          @if (canClaim()) {
+            <p>This ticket is unassigned. Claim it to start working on the issue.</p>
+            <button mat-flat-button (click)="mutate('claim')" [disabled]="busy() || conflict()">
+              {{ busy() ? 'Saving...' : 'Claim ticket' }}
+            </button>
+          } @else if (canResolve()) {
+            <p>You are handling this ticket. Record the fix once the issue is resolved.</p>
+            @if (!editor()) {
+              <button
+                mat-flat-button
+                (click)="openEditor('resolve')"
+                [disabled]="busy() || conflict()"
+              >
+                Resolve ticket
+              </button>
+            }
+          } @else if (canReopen()) {
+            <p>
+              If the issue is still happening, explain why and reopen it. The same technician will
+              continue handling it.
+            </p>
+            @if (!editor()) {
+              <button
+                mat-stroked-button
+                (click)="openEditor('reopen')"
+                [disabled]="busy() || conflict()"
+              >
+                Reopen ticket
+              </button>
+            }
+          } @else {
+            <p>
+              {{
+                item.status === 'Resolved'
+                  ? 'This ticket is resolved. The employee can reopen it if the issue returns.'
+                  : item.assignedTo
+                    ? item.assignedTo.displayName + ' is handling this ticket.'
+                    : 'Waiting for a technician to claim this ticket.'
+              }}
+            </p>
+          }
+          @if (editor(); as action) {
+            <form
+              class="action-form"
+              (submit)="$event.preventDefault(); mutate(action)"
+              [attr.aria-busy]="busy()"
+            >
+              <mat-form-field appearance="outline"
+                ><mat-label>{{
+                  action === 'resolve' ? 'Resolution note' : 'Reason for reopening'
+                }}</mat-label
+                ><textarea matInput rows="4" maxlength="4000" [formControl]="note"></textarea
+                ><mat-hint
+                  >{{
+                    action === 'resolve'
+                      ? 'Describe the fix and how it was verified.'
+                      : 'Describe what is still wrong and what you tried.'
+                  }}
+                  Up to 4,000 characters.</mat-hint
+                ><mat-error
+                  >{{
+                    action === 'resolve'
+                      ? 'Enter a resolution note'
+                      : 'Enter a reason for reopening'
+                  }}
+                  with 1–4,000 characters.</mat-error
+                ></mat-form-field
+              >
+              <div class="actions">
+                <button mat-flat-button type="submit" [disabled]="busy() || conflict()">
+                  {{
+                    busy()
+                      ? 'Saving...'
+                      : action === 'resolve'
+                        ? 'Confirm resolution'
+                        : 'Confirm reopening'
+                  }}</button
+                ><button mat-button type="button" (click)="editor.set(null)" [disabled]="busy()">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+        <div class="conversation-grid">
+          <section class="panel conversation-panel" aria-labelledby="comments-title">
+            <div class="section-title">
+              <app-icon name="chat" />
+              <h2 id="comments-title">Comments</h2>
+              <span class="section-count">{{ item.comments.length }}</span>
+            </div>
+            @if (!item.comments.length) {
+              <p class="muted">No comments yet.</p>
+            }
+            <ol class="entries">
+              @for (entry of item.comments; track entry.id) {
+                <li class="comment-entry">
+                  <span class="entry-avatar" aria-hidden="true">{{
+                    entry.actor.displayName.slice(0, 1)
+                  }}</span>
+                  <div>
+                    <p class="entry-meta">
+                      <strong>{{ entry.actor.displayName }}</strong
+                      ><time [attr.datetime]="entry.createdAt">{{
+                        entry.createdAt | date: 'medium'
+                      }}</time>
+                    </p>
+                    <p class="plain-text">{{ entry.body }}</p>
+                  </div>
+                </li>
+              }
+            </ol>
+            @if (canComment()) {
+              <form
+                class="action-form"
+                (submit)="$event.preventDefault(); mutate('comments')"
+                [attr.aria-busy]="busy()"
+              >
+                <mat-form-field appearance="outline"
+                  ><mat-label>Add a comment</mat-label
+                  ><textarea matInput rows="3" maxlength="4000" [formControl]="comment"></textarea
+                  ><mat-hint>Use synthetic data only. Up to 4,000 characters.</mat-hint
+                  ><mat-error>Enter a comment with 1–4,000 characters.</mat-error></mat-form-field
+                ><button mat-stroked-button type="submit" [disabled]="busy() || conflict()">
+                  {{ busy() ? 'Saving...' : 'Post comment' }}
+                </button>
+              </form>
+            } @else {
+              <p class="muted">Only the employee and assigned technician can comment.</p>
+            }
+          </section>
+        </div>
+      </div>
+      <aside class="detail-aside">
+        <section class="panel facts-panel">
+          <h2>Ticket details</h2>
+          <dl class="metadata detail-metadata">
+            <div>
+              <dt>Category</dt>
+              <dd>{{ categories[item.category] }}</dd>
+            </div>
+            <div>
+              <dt>Priority</dt>
+              <dd>{{ item.priority }}</dd>
+            </div>
+            <div>
+              <dt>Reported by</dt>
+              <dd>{{ item.createdBy.displayName }}</dd>
+            </div>
+            <div>
+              <dt>Assigned to</dt>
+              <dd>{{ item.assignedTo?.displayName ?? 'Unassigned' }}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{{ item.createdAt | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{{ item.updatedAt | date: 'medium' }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="panel conversation-panel history-panel" aria-labelledby="history-title">
+          <div class="section-title">
+            <app-icon name="clock" />
+            <h2 id="history-title">Activity history</h2>
+          </div>
+          <ol class="entries history">
+            @for (entry of item.activities; track entry.id) {
+              <li [class.resolution-entry]="entry.action === 'Resolved'">
+                <p>
+                  <strong>{{ entry.actor.displayName }}</strong> {{ actionLabels[entry.action] }}.
+                </p>
+                <time class="entry-meta" [attr.datetime]="entry.occurredAt">{{
+                  entry.occurredAt | date: 'medium'
+                }}</time>
+                @if (entry.note) {
+                  <p class="plain-text">{{ entry.note }}</p>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      </aside>
+    </div>
+  }
+</section>

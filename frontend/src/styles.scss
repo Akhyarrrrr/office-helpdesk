@@ -1,0 +1,208 @@
+@use '@angular/material' as mat;
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-variable.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --ink: #242720;
+  --muted: #62685f;
+  --canvas: #f7f8f4;
+  --paper: #fdfefa;
+  --line: #d4d8cf;
+  --blue: #1947ce;
+  --blue-deep: #123aa8;
+  --blue-wash: #eaf0fd;
+  --radius: 2px;
+  --display: 'Instrument Serif', Georgia, serif;
+  --sans: 'Instrument Sans', Arial, sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$blue-palette,
+      typography: (
+        plain-family: 'Instrument Sans, Arial, sans-serif',
+        brand-family: 'Instrument Sans, Arial, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: #1947ce,
+      on-primary: #ffffff,
+      surface: #fdfefa,
+      on-surface: #242720,
+      on-surface-variant: #62685f,
+      outline: #7a8275,
+      outline-variant: #d4d8cf,
+      surface-container: #eff1ea,
+    )
+  );
+  font-size: 16px;
+  scrollbar-color: #a4ad9b #f7f8f4;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--canvas);
+  font: 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+input,
+textarea {
+  caret-color: var(--blue);
+}
+::selection {
+  background: #dce6ff;
+  color: #153a9e;
+}
+a {
+  color: var(--blue-deep);
+  text-underline-offset: 0.2em;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible,
+body .mat-mdc-button-base:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+button[mat-flat-button],
+a[mat-flat-button],
+button[mat-stroked-button],
+a[mat-stroked-button],
+button[mat-button],
+a[mat-button] {
+  min-height: 46px;
+  border-radius: 2px;
+  font-weight: 550;
+  letter-spacing: 0;
+  transition:
+    background-color 180ms,
+    color 180ms,
+    transform 180ms var(--ease);
+}
+button[mat-flat-button]:not(:disabled):hover,
+a[mat-flat-button]:not([aria-disabled='true']):hover {
+  background: var(--blue-deep);
+  transform: translateY(-1px);
+}
+button[mat-flat-button]:active,
+a[mat-flat-button]:active {
+  transform: none;
+}
+body .mat-mdc-form-field {
+  --mat-form-field-outlined-container-shape: 2px;
+  --mat-form-field-container-height: 52px;
+  --mat-form-field-container-vertical-padding: 14px;
+  --mat-form-field-container-text-size: 14px;
+  --mat-form-field-subscript-text-size: 12px;
+  font-size: 14px;
+}
+body .mat-mdc-select-panel {
+  border-radius: 2px;
+}
+body .mat-mdc-paginator {
+  font-family: var(--sans);
+  font-size: 12px;
+  background: transparent;
+}
+.button-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.page-enter {
+  animation: page-arrive 520ms var(--ease) both;
+}
+.state-panel {
+  animation: reveal-state 220ms ease-out both;
+}
+.skeleton {
+  background: #e4e8de;
+  border-radius: 1px;
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, #ffffffa6 50%, transparent 80%);
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reveal-state {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

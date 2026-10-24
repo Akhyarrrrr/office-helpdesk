@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+.local
+.data
+.superpowers
+**/node_modules
+**/.angular
+**/dist
+**/bin
+**/obj
+**/TestResults
+videos
+docs
+tests

@@ -1,0 +1,91 @@
+<section class="page-shell form-shell page-enter" aria-labelledby="new-title">
+  <a class="back-link" routerLink="/tickets"><app-icon name="back" />Back to My tickets</a>
+  <header class="page-heading">
+    <div>
+      <h1 id="new-title">Create ticket</h1>
+      <p>Tell IT support what happened and how it affects your work.</p>
+    </div>
+  </header>
+  <div class="create-layout">
+    <form
+      class="panel ticket-form"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="busy()"
+    >
+      <div class="form-section-heading">
+        <span class="form-symbol"><app-icon name="tickets" /></span>
+        <div>
+          <h2>What's happening?</h2>
+          <p>A few details will help your technician get started.</p>
+        </div>
+      </div>
+      <mat-form-field appearance="outline"
+        ><mat-label>Title</mat-label
+        ><input matInput formControlName="title" maxlength="120" /><mat-hint
+          >A short summary, up to 120 characters.</mat-hint
+        ><mat-error>Enter a title with 1–120 characters.</mat-error></mat-form-field
+      >
+      <div class="field-pair">
+        <mat-form-field appearance="outline"
+          ><mat-label>Category</mat-label
+          ><mat-select formControlName="category"
+            ><mat-option value="Printer">Printer</mat-option
+            ><mat-option value="Network">Network</mat-option
+            ><mat-option value="ApplicationAccess">Application Access</mat-option></mat-select
+          ><mat-error>Choose a category.</mat-error></mat-form-field
+        >
+        <mat-form-field appearance="outline"
+          ><mat-label>Priority</mat-label
+          ><mat-select formControlName="priority"
+            ><mat-option value="Low">Low</mat-option><mat-option value="Normal">Normal</mat-option
+            ><mat-option value="High">High</mat-option></mat-select
+          ></mat-form-field
+        >
+      </div>
+      <mat-form-field appearance="outline"
+        ><mat-label>Description</mat-label
+        ><textarea matInput rows="6" formControlName="description" maxlength="4000"></textarea
+        ><mat-hint
+          >Include what you tried. Up to 4,000 characters. Use synthetic data only.</mat-hint
+        ><mat-error>Enter a description with 1–4,000 characters.</mat-error></mat-form-field
+      >
+      @if (error()) {
+        <p class="form-error" role="alert">
+          We couldn't confirm that your ticket was created. Check
+          <a routerLink="/tickets">My tickets</a> before trying again.
+        </p>
+      }
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">
+          <span class="button-content"
+            >{{ busy() ? 'Creating ticket...' : 'Create ticket' }}<app-icon name="arrow"
+          /></span></button
+        ><a mat-stroked-button routerLink="/tickets" [disabled]="busy()">Cancel</a>
+      </div>
+    </form>
+    <aside class="form-guide" aria-label="Tips for a useful ticket">
+      <span class="guide-symbol"><app-icon name="chat" /></span>
+      <h2>A useful report goes a long way.</h2>
+      <p>You don't need to know the technical cause. Start with what you can see.</p>
+      <ol>
+        <li>
+          <strong>What went wrong?</strong
+          ><span>Name the device or application and the problem.</span>
+        </li>
+        <li>
+          <strong>What did you try?</strong
+          ><span>Include any error message or steps you already took.</span>
+        </li>
+        <li>
+          <strong>How does it affect you?</strong
+          ><span>Explain which work is blocked and choose a priority.</span>
+        </li>
+      </ol>
+      <div class="guide-note">
+        <app-icon name="info" />
+        <p>This is a shared demo. Please use synthetic details only.</p>
+      </div>
+    </aside>
+  </div>
+</section>

@@ -1,0 +1,136 @@
+<div class="login-layout page-enter">
+  <section class="auth-panel login-panel" aria-labelledby="login-title">
+    <div class="page-heading">
+      <h1 id="login-title">Sign in</h1>
+      <p>Sign in to your Office Helpdesk workspace.</p>
+    </div>
+
+    @if (sessionExpired) {
+      <p role="status">Your session has ended. Sign in again to continue.</p>
+    }
+    @if (auth.state() === 'error') {
+      <div class="notice error-notice" role="alert">
+        <h2>Office Helpdesk is unavailable</h2>
+        <p>We couldn't connect. Check your connection, then try again.</p>
+        <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+      </div>
+    }
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      aria-labelledby="login-title"
+      [attr.aria-busy]="busy()"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input
+          matInput
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          spellcheck="false"
+          maxlength="254"
+        />
+        <app-icon matPrefix name="mail" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>Enter your email.</mat-error>
+        } @else if (form.controls.email.invalid) {
+          <mat-error>Enter a valid email address.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          maxlength="1024"
+        />
+        <app-icon matPrefix name="lock" />
+        <button
+          mat-button
+          matSuffix
+          type="button"
+          class="password-toggle"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showPassword()"
+          (click)="showPassword.set(!showPassword())"
+        >
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+        @if (form.controls.password.hasError('required')) {
+          <mat-error>Enter your password.</mat-error>
+        }
+      </mat-form-field>
+
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+      <button
+        mat-flat-button
+        class="submit-button"
+        type="submit"
+        [disabled]="busy() || auth.state() !== 'ready'"
+      >
+        @if (busy()) {
+          <mat-spinner diameter="18" aria-label="Signing in" />
+        }
+        <span class="button-content"
+          >{{ busy() ? 'Signing in...' : 'Sign in' }}<app-icon name="arrow"
+        /></span>
+      </button>
+    </form>
+
+    @if (demoState() === 'error') {
+      <div class="demo-unavailable" role="status">
+        <span>Demo access is temporarily unavailable. You can still sign in manually.</span>
+        <button mat-button type="button" class="demo-retry" (click)="loadDemoAccess()">
+          Try again
+        </button>
+      </div>
+    }
+    @if (demoState() === 'ready' && demoAccess(); as demo) {
+      <details class="demo-accounts">
+        <summary>
+          <span>Trying the demo?</span
+          ><span class="demo-summary-label">Choose an account <app-icon name="chevron" /></span
+          ><span class="visually-hidden">Demo accounts</span>
+        </summary>
+        <p class="demo-password-copy">
+          Demo password: <code class="demo-password">{{ demo.password }}</code>
+        </p>
+        <p class="demo-data-note">
+          Choose an account to fill both fields, then sign in. Accounts and synthetic data are
+          shared with other visitors.
+        </p>
+        @if (demo.accounts.length) {
+          <div class="account-list">
+            @for (account of demo.accounts; track account.email) {
+              <button type="button" (click)="chooseAccount(account.email)" [disabled]="busy()">
+                <span>{{ account.name }}</span>
+                <span class="account-email">{{ account.email }} · {{ account.role }}</span>
+              </button>
+            }
+          </div>
+        } @else {
+          <p>No demo accounts are available right now.</p>
+        }
+      </details>
+    }
+  </section>
+  <aside class="login-story" aria-label="Office Helpdesk introduction">
+    <h2>Office<br /><span>helpdesk.</span></h2>
+    <p>Report an IT issue.<br />Keep the conversation and the fix together.</p>
+    <div class="service-index">
+      <span>Printer</span><span>Network</span><span>Application access</span>
+    </div>
+    <div class="login-footnote">
+      <app-icon name="info" /><span
+        >A working demo. Shared accounts.<br />Synthetic data only.</span
+      >
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,68 @@
+.loading-list {
+  width: 100%;
+  text-align: left;
+}
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 30px;
+}
+.loading-row > div {
+  flex: 1;
+}
+.skeleton-icon {
+  width: 50px;
+  height: 13px;
+}
+.skeleton-title {
+  display: block;
+  width: 78%;
+  height: 15px;
+  margin-bottom: 12px;
+}
+.skeleton-caption {
+  display: block;
+  width: 40%;
+  height: 10px;
+}
+.skeleton-status {
+  width: 60px;
+  height: 20px;
+}
+.mobile-filter-toggle {
+  display: none;
+}
+@media (max-width: 699px) {
+  .mobile-filter-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 58px;
+    padding: 14px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .mobile-filter-toggle > span:first-child {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .mobile-filter-toggle > span:last-child {
+    font-size: 11px;
+    color: var(--blue-deep);
+  }
+  .mobile-filter-toggle app-icon {
+    width: 16px;
+  }
+  .filters.mobile-collapsed {
+    display: none;
+  }
+  .filters:not(.mobile-collapsed) {
+    animation: reveal-state 200ms ease-out;
+  }
+}

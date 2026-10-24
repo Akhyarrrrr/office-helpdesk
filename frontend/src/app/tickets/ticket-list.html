@@ -1,0 +1,263 @@
+<section class="page-shell page-enter" aria-labelledby="tickets-title" [attr.aria-busy]="loading()">
+  <header class="page-heading">
+    <div>
+      <h1 id="tickets-title">{{ technician() ? 'Ticket queue' : 'My tickets' }}</h1>
+      <p>
+        {{
+          technician()
+            ? 'Review office IT issues and manage the tickets assigned to you.'
+            : 'Report an IT issue and follow its progress.'
+        }}
+      </p>
+    </div>
+    @if (!technician()) {
+      <a mat-flat-button routerLink="/tickets/new"
+        ><span class="button-content"><app-icon name="plus" />Create ticket</span></a
+      >
+    }
+  </header>
+  <div class="ticket-workspace">
+    <button
+      class="mobile-filter-toggle"
+      type="button"
+      (click)="filtersExpanded.set(!filtersExpanded())"
+      [attr.aria-expanded]="filtersExpanded()"
+      aria-controls="ticket-filters"
+    >
+      <span class="button-content"><app-icon name="filter" />Search &amp; filters</span
+      ><span>{{ hasFilters() ? 'Filters active' : filtersExpanded() ? 'Hide' : 'Show' }}</span>
+    </button>
+    <form
+      id="ticket-filters"
+      class="panel filters"
+      [class.mobile-collapsed]="!filtersExpanded()"
+      [class.technician-filters]="technician()"
+      [formGroup]="filterForm"
+      (ngSubmit)="applyFilters()"
+      aria-label="Ticket search and filters"
+    >
+      <mat-form-field class="search-field" appearance="outline"
+        ><mat-label>Search tickets</mat-label
+        ><input matInput formControlName="search" maxlength="120" /><app-icon
+          name="search"
+          matPrefix
+        /><mat-hint>Title, description, or ticket reference.</mat-hint></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>Status</mat-label
+        ><mat-select formControlName="status"
+          ><mat-option value="">All statuses</mat-option><mat-option value="Open">Open</mat-option
+          ><mat-option value="InProgress">In Progress</mat-option
+          ><mat-option value="Resolved">Resolved</mat-option></mat-select
+        ></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>Category</mat-label
+        ><mat-select formControlName="category"
+          ><mat-option value="">All categories</mat-option
+          ><mat-option value="Printer">Printer</mat-option
+          ><mat-option value="Network">Network</mat-option
+          ><mat-option value="ApplicationAccess">Application Access</mat-option></mat-select
+        ></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>Priority</mat-label
+        ><mat-select formControlName="priority"
+          ><mat-option value="">All priorities</mat-option><mat-option value="Low">Low</mat-option
+          ><mat-option value="Normal">Normal</mat-option
+          ><mat-option value="High">High</mat-option></mat-select
+        ></mat-form-field
+      >
+      @if (technician()) {
+        <mat-form-field appearance="outline"
+          ><mat-label>Assignment</mat-label
+          ><mat-select formControlName="assignment"
+            ><mat-option value="All">All tickets</mat-option
+            ><mat-option value="Unassigned">Unassigned</mat-option
+            ><mat-option value="Mine">Assigned to me</mat-option></mat-select
+          ></mat-form-field
+        >
+      }
+      <div class="actions filter-actions">
+        <button mat-stroked-button type="submit">
+          <span class="button-content"><app-icon name="filter" />Apply filters</span></button
+        ><button mat-button type="button" (click)="resetFilters()">Reset</button>
+      </div>
+    </form>
+    @if (loading()) {
+      <div class="panel state-panel" role="status">
+        <p class="visually-hidden">Loading your tickets...</p>
+        <div class="loading-list" aria-hidden="true">
+          @for (row of [1, 2, 3, 4]; track row) {
+            <div class="loading-row">
+              <span class="skeleton skeleton-icon"></span>
+              <div>
+                <span class="skeleton skeleton-title"></span
+                ><span class="skeleton skeleton-caption"></span>
+              </div>
+              <span class="skeleton skeleton-status"></span>
+            </div>
+          }
+        </div>
+        <mat-progress-bar mode="indeterminate" aria-label="Loading tickets" />
+      </div>
+    } @else if (error()) {
+      <div class="panel state-panel" role="alert">
+        <span class="state-icon"><app-icon name="network" /></span>
+        <h2>We couldn't load your tickets</h2>
+        <p>Check your connection, then try again.</p>
+        <button mat-stroked-button (click)="load()">Try again</button>
+      </div>
+    } @else if (data(); as result) {
+      @if (result.totalCount === 0) {
+        <div class="panel state-panel">
+          <span class="state-icon"><app-icon [name]="hasFilters() ? 'search' : 'tickets'" /></span>
+          <h2>{{ hasFilters() ? 'No matching tickets' : 'No tickets yet' }}</h2>
+          @if (hasFilters()) {
+            <p>Try a different search or reset the filters.</p>
+            <button mat-stroked-button (click)="resetFilters()">Reset filters</button>
+          } @else if (technician()) {
+            <p>New employee tickets will appear here.</p>
+            <button mat-stroked-button (click)="load()">Refresh queue</button>
+          } @else {
+            <p>Need help with office IT? Start by describing the issue.</p>
+            <a mat-stroked-button routerLink="/tickets/new">Create your first ticket</a>
+          }
+        </div>
+      } @else {
+        @if (result.items.length === 0) {
+          <div class="panel state-panel">
+            <h2>No tickets on this page</h2>
+            <button mat-stroked-button (click)="firstPage()">Go to first page</button>
+          </div>
+        } @else {
+          <div class="panel results-panel">
+            <div class="results-heading">
+              <span
+                >{{ result.totalCount }} {{ result.totalCount === 1 ? 'ticket' : 'tickets'
+                }}{{
+                  hasFilters()
+                    ? result.totalCount === 1
+                      ? ' matches your filters'
+                      : ' match your filters'
+                    : ' in this workspace'
+                }}</span
+              ><span>Newest first</span>
+            </div>
+            <table class="ticket-table">
+              <caption class="visually-hidden">
+                {{
+                  technician() ? 'Office tickets, newest first' : 'Your tickets, newest first'
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ticket</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ticket of result.items; track ticket.id; let index = $index) {
+                  <tr [style.--row-delay]="(index < 6 ? index * 35 : 0) + 'ms'">
+                    <td>
+                      <div class="ticket-cell">
+                        <div>
+                          <span class="reference">{{ ticket.reference }}</span
+                          ><a
+                            class="ticket-title"
+                            [routerLink]="['/tickets', ticket.id]"
+                            [queryParams]="{ returnTo: returnTo() }"
+                            >{{ ticket.title }}</a
+                          >
+                          <p class="entry-meta">
+                            {{ technician() ? ticket.createdBy.displayName + ' · ' : ''
+                            }}{{ ticket.assignedTo?.displayName ?? 'Unassigned' }}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        class="status"
+                        [class.resolved]="ticket.status === 'Resolved'"
+                        [class.in-progress]="ticket.status === 'InProgress'"
+                        >{{ statuses[ticket.status] }}</span
+                      >
+                    </td>
+                    <td>
+                      <span
+                        class="priority"
+                        [class.high]="ticket.priority === 'High'"
+                        [class.low]="ticket.priority === 'Low'"
+                        >{{ ticket.priority }}</span
+                      >
+                    </td>
+                    <td>{{ categories[ticket.category] }}</td>
+                    <td>{{ ticket.createdAt | date: 'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <ul class="ticket-cards">
+              @for (ticket of result.items; track ticket.id) {
+                <li>
+                  <div class="mobile-ticket-top">
+                    <span class="reference">{{ ticket.reference }}</span>
+                    <span
+                      class="status"
+                      [class.resolved]="ticket.status === 'Resolved'"
+                      [class.in-progress]="ticket.status === 'InProgress'"
+                      >{{ statuses[ticket.status] }}</span
+                    >
+                  </div>
+                  <h2>
+                    <a
+                      [routerLink]="['/tickets', ticket.id]"
+                      [queryParams]="{ returnTo: returnTo() }"
+                      >{{ ticket.title }}</a
+                    >
+                  </h2>
+                  <dl class="metadata">
+                    <div>
+                      <dt>Assigned to</dt>
+                      <dd>{{ ticket.assignedTo?.displayName ?? 'Unassigned' }}</dd>
+                    </div>
+                    @if (technician()) {
+                      <div>
+                        <dt>Reported by</dt>
+                        <dd>{{ ticket.createdBy.displayName }}</dd>
+                      </div>
+                    }
+                    <div>
+                      <dt>Priority</dt>
+                      <dd>{{ ticket.priority }}</dd>
+                    </div>
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{{ categories[ticket.category] }}</dd>
+                    </div>
+                    <div>
+                      <dt>Created</dt>
+                      <dd>{{ ticket.createdAt | date: 'mediumDate' }}</dd>
+                    </div>
+                  </dl>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        <mat-paginator
+          [length]="result.totalCount"
+          [pageIndex]="page() - 1"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="[10, 20, 50]"
+          (page)="changePage($event)"
+          aria-label="Ticket pages"
+        />
+      }
+    }
+  </div>
+</section>
