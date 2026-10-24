@@ -50,7 +50,7 @@ npm run build
 npm test
 ```
 
-API integration tests use actual Identity authentication and an isolated PostgreSQL Testcontainer. Docker must be running. Current verification status is recorded in [docs/verification.md](docs/verification.md).
+API integration tests use actual Identity authentication and an isolated PostgreSQL Testcontainer. Docker must be running. [GitHub Actions passed for the initial release](https://github.com/Akhyarrrrr/office-helpdesk/actions/runs/40047905349): 50 API tests, 16 frontend tests, both production builds, and formatting checks. Current verification status is recorded in [docs/verification.md](docs/verification.md).
 
 ## Repository layout
 
@@ -71,6 +71,6 @@ Open http://localhost:5081 to exercise the built frontend through ASP.NET Core o
 
 ## Current limits
 
-This is a portfolio demo for one office, not an institutional production helpdesk. It has no account administration, attachments, notifications, SLA automation, inventory, or multi-tenancy. The [public source repository](https://github.com/Akhyarrrrr/office-helpdesk) is prepared. Public hosting and remote CI evidence remain pending an approved push/deployment. The service uses synthetic shared data; any public demo must use synthetic accounts and explicitly enable demo credential disclosure.
+This is a portfolio demo for one office, not an institutional production helpdesk. It has no account administration, attachments, notifications, SLA automation, inventory, or multi-tenancy. The [public source repository](https://github.com/Akhyarrrrr/office-helpdesk) is available and remote CI has passed. Public hosting has not been deployed and requires separate owner approval. The service uses synthetic shared data; any public demo must use synthetic accounts and explicitly enable demo credential disclosure.
 
 See [docs/api.md](docs/api.md), [docs/deployment.md](docs/deployment.md), [docs/interview-notes.md](docs/interview-notes.md), [DESIGN.md](DESIGN.md), and [docs/progress.md](docs/progress.md).

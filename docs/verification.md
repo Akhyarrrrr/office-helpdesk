@@ -19,7 +19,7 @@
 | Ownership | Passed: Employee B cannot list or open Employee A's new ticket |
 | API restart/retry | Passed: connection error/retry recovered existing session and saved data |
 | Responsive UI | Checked: 390×800 phone, 1280×800 desktop, and actual browser panel |
-| GitHub Actions | Prepared; remote run awaits approved push |
+| GitHub Actions | Passed on Ubuntu for commit 88845bc: builds, formatting, 50 API tests, and 16 frontend tests ([run](https://github.com/Akhyarrrrr/office-helpdesk/actions/runs/40047905349)) |
 | Public HTTPS demo | Not deployed |
 
 The API suite uses an isolated PostgreSQL Testcontainer and actual Identity cookies, not a substitute authentication handler. It covers input validation, CSRF, role/ownership checks, transactional rollback, concurrent claims, stale versions, idempotent seed, and cookies surviving an application-host restart. These tests do not use the development database.
@@ -43,10 +43,10 @@ npm test
 npm audit
 ```
 
-Build/test/audit logs and private browser captures are ignored under `.local/release-qa`. The GitHub workflow runs builds, formatting, and both suites after a push. Local success is not remote CI evidence.
+Build/test/audit logs and private browser captures are ignored under `.local/release-qa`. The GitHub workflow runs builds, formatting, and both suites after a push. The approved main push completed, and [run 40047905349](https://github.com/Akhyarrrrr/office-helpdesk/actions/runs/40047905349) independently passed these checks on Ubuntu for commit 88845bc. Dependency audits, browser QA, publish, and Docker smoke above were local checks.
 
 ## Review and limits
 
 A separate source review found no actionable P1/P2 issues in the new demo-access, login, configuration, and tests. It did not execute tests itself; the results above were independently run in the parent task.
 
-No formal accessibility certification, screen-reader session, OS-level reduced-motion emulation, or cross-browser matrix was performed. Reduced-motion support remains implemented. Automated audit output is a point-in-time result, not a guarantee against every vulnerability. Public deployment and actual GitHub Actions execution remain separate gates.
+No formal accessibility certification, screen-reader session, OS-level reduced-motion emulation, or cross-browser matrix was performed. Reduced-motion support remains implemented. Automated audit output is a point-in-time result, not a guarantee against every vulnerability. Public deployment remains a separate approval and verification gate.

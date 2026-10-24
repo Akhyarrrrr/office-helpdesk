@@ -24,7 +24,7 @@ English UI. An editorial service register uses horizontal navigation, Instrument
 
 ## Evidence on Hand
 
-Real local browser screenshots and test logs are in ignored .local/. Demo data is synthetic and shared. Local V1 tests passed before redesign; public hosting and remote CI remain unverified and unapproved.
+Real local browser screenshots and test logs are in ignored .local/. Demo data is synthetic and shared. The current interface and demo access passed local workflow checks. [Remote CI passed](https://github.com/Akhyarrrrr/office-helpdesk/actions/runs/40047905349) for commit 88845bc with 50 API tests, 16 frontend tests, builds, and formatting checks. Public hosting remains undeployed and requires separate approval.
 
 ## Accessibility & Inclusion
 

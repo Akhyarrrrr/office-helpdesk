@@ -1,6 +1,6 @@
 # Deployment runbook
 
-The public GitHub repository is approved. A repository push and any hosting/database deployment require separate owner approval. Never reuse institutional/Gilir resources.
+The public GitHub repository and main push were approved and completed. [GitHub Actions passed](https://github.com/Akhyarrrrr/office-helpdesk/actions/runs/40047905349) for commit 88845bc. Hosting/database deployment still requires separate owner approval. Never reuse institutional/Gilir resources.
 
 ## Intended topology
 
@@ -37,12 +37,12 @@ The env file uses container environment names, not the development .env variable
 2. Configure PostgreSQL TLS and the secret settings. Do not rotate a seeded password by changing the seed setting: existing accounts are intentionally preserved.
 3. Apply the approved deployment, inspect migration/seed/health logs, and verify actual HTTPS login/CSRF/logout, both roles, and the full printer workflow.
 4. Restart the service and verify the existing cookie and saved ticket still work. Confirm the same database and application name are retained across releases.
-5. Run real GitHub Actions after the approved push. A local green suite is not evidence that remote CI or deployment passed.
+5. Confirm GitHub Actions is green for the exact commit being deployed. The initial release passed remote CI; HTTPS deployment still needs its own smoke checks.
 
 ## Hosting limits checked on 2026-10-24
 
 [Render Free documentation](https://render.com/docs/free) says a free web service spins down after 15 idle minutes, takes about a minute to wake, and uses an ephemeral filesystem. Its free PostgreSQL databases expire after 30 days, which is why this plan uses Neon instead. Neon Free includes 100 compute hours and 1 GB storage per project and scales to zero after five minutes. These limits suit a portfolio demo; check the [current Render](https://render.com/docs/free) and [Neon plan](https://neon.com/docs/introduction/plans) details before setup. Do not add traffic pings to evade sleeping.
 
-Render bandwidth/build allowances and Neon quotas must be checked against the actual accounts before deployment. No claim of unlimited, production-grade, or always-on hosting is made. The source repository is [Akhyarrrrr/office-helpdesk](https://github.com/Akhyarrrrr/office-helpdesk), public. No remote CI result is claimed until an approved push runs.
+Render bandwidth/build allowances and Neon quotas must be checked against the actual accounts before deployment. No claim of unlimited, production-grade, or always-on hosting is made. The source repository is [Akhyarrrrr/office-helpdesk](https://github.com/Akhyarrrrr/office-helpdesk), public. Remote CI is verified; no public hosting deployment has been performed.
 
 References: [Docker on Render](https://render.com/docs/docker), [ASP.NET Core proxy configuration](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0).
