@@ -43,4 +43,7 @@ public sealed record TicketDetail(Guid Id, string Reference, string Title, strin
     DateTime? DueAt, SlaState Sla, IReadOnlyList<string> AllowedActions,
     IReadOnlyList<CommentDetail> Comments, IReadOnlyList<ActivityDetail> Activities);
 
+public sealed record TicketBoard(IReadOnlyList<TicketSummary> New, IReadOnlyList<TicketSummary> InProgress,
+    IReadOnlyList<TicketSummary> Waiting, IReadOnlyList<TicketSummary> Resolved);
+
 public sealed record TicketPage(IReadOnlyList<TicketSummary> Items, int Page, int PageSize, int TotalCount);

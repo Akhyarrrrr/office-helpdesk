@@ -68,7 +68,9 @@ public sealed class MaintenanceTests(HelpdeskFixture fixture)
                 await database.Tickets.IgnoreQueryFilters().CountAsync(item => item.WorkspaceId == workspaceId),
                 await database.TicketComments.IgnoreQueryFilters().CountAsync(item => item.WorkspaceId == workspaceId),
                 await database.TicketActivities.IgnoreQueryFilters().CountAsync(item => item.WorkspaceId == workspaceId),
-                await database.UserRoles.CountAsync(role => database.Users.Any(user => user.Id == role.UserId && user.WorkspaceId == workspaceId))
+                await database.UserRoles.CountAsync(role => database.Users.Any(user => user.Id == role.UserId && user.WorkspaceId == workspaceId)),
+                await database.Notifications.IgnoreQueryFilters().CountAsync(item => item.WorkspaceId == workspaceId),
+                await database.QuickFixDeflections.IgnoreQueryFilters().CountAsync(item => item.WorkspaceId == workspaceId)
             ];
         }
 
@@ -86,17 +88,18 @@ public sealed class MaintenanceTests(HelpdeskFixture fixture)
         Assert.Equal(4, before[1]);
         Assert.All(before[2..5], count => Assert.True(count > 0));
         Assert.Equal(4, before[5]);
+        Assert.All(before[6..], count => Assert.True(count > 0));
         var sample = await SampleOffice();
 
         await RunAsync(DateTime.UtcNow.AddHours(23));
         Assert.Equal(before, await Counts());
 
         await RunAsync(DateTime.UtcNow.AddHours(25));
-        Assert.Equal(new int[6], await Counts());
+        Assert.Equal(new int[8], await Counts());
         Assert.Equal(sample, await SampleOffice());
 
         await RunAsync(DateTime.UtcNow.AddHours(25));
-        Assert.Equal(new int[6], await Counts());
+        Assert.Equal(new int[8], await Counts());
         Assert.Equal(sample, await SampleOffice());
         using var legacy = fixture.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await ApiRequests.SignInAsync(legacy, "employee.a@example.test")).StatusCode);

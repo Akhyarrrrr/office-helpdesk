@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OfficeHelpdesk.Api.Data;
 using OfficeHelpdesk.Api.Features.Auth;
+using OfficeHelpdesk.Api.Features.Live;
+using OfficeHelpdesk.Api.Features.Notifications;
 
 namespace OfficeHelpdesk.Api.Features.Tickets;
 
@@ -11,7 +13,7 @@ namespace OfficeHelpdesk.Api.Features.Tickets;
 [Route("api/tickets")]
 [Authorize(Roles = Roles.Employee + "," + Roles.Technician)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class TicketsController(HelpdeskDbContext database, TimeProvider time) : ControllerBase
+public sealed class TicketsController(HelpdeskDbContext database, TimeProvider time, LiveEvents live) : ControllerBase
 {
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private bool IsTechnician => User.IsInRole(Roles.Technician);
@@ -45,12 +47,30 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var count = await ownTickets.CountAsync(cancellationToken);
         var tickets = await ownTickets.OrderByDescending(ticket => ticket.CreatedAt).ThenByDescending(ticket => ticket.Id)
             .Skip((int)offset).Take(query.PageSize).ToListAsync(cancellationToken);
-        var ids = tickets.Select(ticket => ticket.Id).ToArray();
-        var counts = await database.TicketComments.Where(comment => ids.Contains(comment.TicketId) && (IsTechnician || !comment.IsInternal))
-            .GroupBy(comment => comment.TicketId).Select(group => new { group.Key, Count = group.Count() })
-            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
-        var now = Now;
-        return Ok(new TicketPage(tickets.Select(ticket => ToSummary(ticket, counts.GetValueOrDefault(ticket.Id), now)).ToArray(), query.Page, query.PageSize, count));
+        return Ok(new TicketPage(await Summaries(tickets, cancellationToken), query.Page, query.PageSize, count));
+    }
+
+    [HttpGet("board")]
+    [Authorize(Roles = Roles.Technician)]
+    public async Task<ActionResult<TicketBoard>> Board(CancellationToken cancellationToken)
+    {
+        const int ColumnSize = 50;
+        var (now, week) = (Now, Now.AddDays(-7));
+        IQueryable<Ticket> Column(TicketStatus status) => VisibleTickets().AsNoTracking().Where(ticket => ticket.Status == status);
+        // Same rule as TicketWorkflow.Sla: a paused ticket is never breached.
+        IOrderedQueryable<Ticket> ByUrgency(IQueryable<Ticket> tickets) =>
+            tickets.OrderBy(ticket => ticket.PausedSince == null && ticket.DueAt < now ? 0 : 1).ThenBy(ticket => ticket.DueAt);
+
+        var fresh = await Column(TicketStatus.New)
+            .OrderBy(ticket => ticket.Priority == TicketPriority.High ? 0 : ticket.Priority == TicketPriority.Normal ? 1 : 2).ThenBy(ticket => ticket.CreatedAt)
+            .Take(ColumnSize).ToListAsync(cancellationToken);
+        var working = await ByUrgency(Column(TicketStatus.InProgress)).Take(ColumnSize).ToListAsync(cancellationToken);
+        var waiting = await ByUrgency(Column(TicketStatus.WaitingOnEmployee)).Take(ColumnSize).ToListAsync(cancellationToken);
+        var resolved = await VisibleTickets().AsNoTracking()
+            .Where(ticket => (ticket.Status == TicketStatus.Resolved || ticket.Status == TicketStatus.Closed) && ticket.ResolvedAt >= week)
+            .OrderByDescending(ticket => ticket.ResolvedAt).Take(ColumnSize).ToListAsync(cancellationToken);
+        return Ok(new TicketBoard(await Summaries(fresh, cancellationToken), await Summaries(working, cancellationToken),
+            await Summaries(waiting, cancellationToken), await Summaries(resolved, cancellationToken)));
     }
 
     [HttpGet("{id:guid}")]
@@ -92,12 +112,16 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
             workspace.LastActivityAt = now;
             ticket.Activities.Add(new TicketActivity { TicketId = ticket.Id, WorkspaceId = workspace.Id, ActorId = user.Id, Action = TicketAction.Created, OccurredAt = now });
             database.Tickets.Add(ticket);
+            foreach (var technicianId in await TechniciansIn(workspace.Id).Select(technician => technician.Id).ToListAsync(cancellationToken))
+                Notify(ticket, NotificationKind.NewTicket, technicianId, now);
+            var recipients = PendingRecipients();
             try { await database.SaveChangesAsync(cancellationToken); }
             catch (DbUpdateConcurrencyException) when (attempt == 0)
             {
                 database.ChangeTracker.Clear();
                 continue;
             }
+            await Publish(ticket, recipients, internalOnly: false, cancellationToken);
             return CreatedAtAction(nameof(Get), new { id = ticket.Id }, await ToDetail(ticket, cancellationToken));
         }
         return Problem(statusCode: 409, title: "The ticket could not be created.", detail: "Try again.");
@@ -126,6 +150,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var now = Now;
         if (Reject(ticket, request.Version, TicketWorkflow.Assign(ticket, Me, assignee.Id, now)) is { } rejected) return rejected;
         ticket.AssignedTo = assignee;
+        Notify(ticket, NotificationKind.Assigned, assignee.Id, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.Assigned, assignee.DisplayName));
     }
 
@@ -167,6 +192,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         if (Reject(ticket, request.Version, TicketWorkflow.RequestInfo(ticket, Me, now)) is { } rejected) return rejected;
         var body = request.Body.Trim();
         database.TicketComments.Add(new TicketComment { TicketId = id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Body = body, CreatedAt = now });
+        Notify(ticket, NotificationKind.WaitingOnYou, ticket.CreatedById, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.WaitingOnEmployee, body));
     }
 
@@ -179,6 +205,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var now = Now;
         if (Reject(ticket, request.Version, TicketWorkflow.Resolve(ticket, Me, now)) is { } rejected) return rejected;
         ticket.ResolutionNote = request.Note.Trim();
+        Notify(ticket, NotificationKind.Resolved, ticket.CreatedById, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.Resolved, ticket.ResolutionNote));
     }
 
@@ -190,6 +217,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         if (ticket is null) return NotFound();
         var now = Now;
         if (Reject(ticket, request.Version, TicketWorkflow.Confirm(ticket, Me, now)) is { } rejected) return rejected;
+        Notify(ticket, NotificationKind.Closed, ticket.AssignedToId, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.Closed, null));
     }
 
@@ -201,6 +229,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         if (ticket is null) return NotFound();
         var now = Now;
         if (Reject(ticket, request.Version, TicketWorkflow.Reopen(ticket, Me, now)) is { } rejected) return rejected;
+        Notify(ticket, NotificationKind.Reopened, ticket.AssignedToId, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.Reopened, request.Reason.Trim()));
     }
 
@@ -213,6 +242,8 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         if (Reject(ticket, request.Version, TicketWorkflow.Reply(ticket, Me, request.Internal, now)) is { } rejected) return rejected;
         var body = request.Body.Trim();
         database.TicketComments.Add(new TicketComment { TicketId = id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Body = body, IsInternal = request.Internal, CreatedAt = now });
+        // Internal notes notify nobody; a public reply goes to the other party.
+        if (!request.Internal) Notify(ticket, NotificationKind.Replied, UserId == ticket.CreatedById ? ticket.AssignedToId : ticket.CreatedById, now);
         var activities = new List<(TicketAction, string?)> { (request.Internal ? TicketAction.InternalNote : TicketAction.Commented, body) };
         if (wasWaiting && ticket.Status == TicketStatus.InProgress) activities.Add((TicketAction.Resumed, null));
         return await Save(ticket, now, cancellationToken, [.. activities]);
@@ -248,12 +279,39 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         ticket.UpdatedAt = now;
         foreach (var (action, note) in activities)
             database.TicketActivities.Add(new TicketActivity { TicketId = ticket.Id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Action = action, Note = note, OccurredAt = now });
+        var recipients = PendingRecipients();
         try { await database.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return Changed(); }
         // Separate statement: the workspace row's concurrency token should only be contended by ticket creation.
         await database.Workspaces.Where(workspace => workspace.Id == ticket.WorkspaceId)
             .ExecuteUpdateAsync(set => set.SetProperty(workspace => workspace.LastActivityAt, now), cancellationToken);
+        await Publish(ticket, recipients, activities.All(activity => activity.Action == TicketAction.InternalNote), cancellationToken);
         return Ok(await ToDetail(ticket, cancellationToken));
+    }
+
+    private async Task<TicketSummary[]> Summaries(IReadOnlyList<Ticket> tickets, CancellationToken cancellationToken)
+    {
+        var ids = tickets.Select(ticket => ticket.Id).ToArray();
+        var counts = await database.TicketComments.Where(comment => ids.Contains(comment.TicketId) && (IsTechnician || !comment.IsInternal))
+            .GroupBy(comment => comment.TicketId).Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
+        var now = Now;
+        return [.. tickets.Select(ticket => ToSummary(ticket, counts.GetValueOrDefault(ticket.Id), now))];
+    }
+
+    private void Notify(Ticket ticket, NotificationKind kind, string? recipientId, DateTime now)
+    {
+        if (recipientId is null || recipientId == UserId) return;
+        database.Notifications.Add(new Notification { WorkspaceId = ticket.WorkspaceId, RecipientId = recipientId, TicketId = ticket.Id, Kind = kind, ActorId = UserId, CreatedAt = now });
+    }
+
+    private string[] PendingRecipients() =>
+        [.. database.ChangeTracker.Entries<Notification>().Where(entry => entry.State == EntityState.Added).Select(entry => entry.Entity.RecipientId).Distinct()];
+
+    private async Task Publish(Ticket ticket, string[] recipients, bool internalOnly, CancellationToken cancellationToken)
+    {
+        await live.TicketChangedAsync(ticket, internalOnly, cancellationToken);
+        await live.NotificationsChangedAsync(recipients, cancellationToken);
     }
 
     private static string Reference(Ticket ticket) => $"HD-{ticket.Number:D4}";

@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using OfficeHelpdesk.Api.Data;
 using OfficeHelpdesk.Api.Features.Auth;
 using OfficeHelpdesk.Api.Features.Demo;
+using OfficeHelpdesk.Api.Features.Live;
 using OfficeHelpdesk.Api.Features.Maintenance;
 using OfficeHelpdesk.Api.Features.Workspaces;
 using OfficeHelpdesk.Api.Infrastructure;
@@ -50,6 +51,11 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddControllers(options => options.Filters.Add<CsrfValidationFilter>())
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddProblemDetails();
+builder.Services.AddSignalR();
+// OpenAPI reads the minimal-API JSON options, so enums are declared as strings there too.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+builder.Services.AddOpenApi();
+builder.Services.AddScoped<LiveEvents>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -93,6 +99,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+app.MapHub<HelpdeskHub>("/hubs/helpdesk");
+if (development) app.MapOpenApi();
 app.Map("/api/{**path}", () => Results.Problem(statusCode: 404, title: "API endpoint not found."));
 app.MapFallbackToFile("index.html");
 app.Run();

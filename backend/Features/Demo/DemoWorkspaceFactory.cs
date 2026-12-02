@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using OfficeHelpdesk.Api.Data;
 using OfficeHelpdesk.Api.Features.Auth;
+using OfficeHelpdesk.Api.Features.Notifications;
+using OfficeHelpdesk.Api.Features.QuickFixes;
 using OfficeHelpdesk.Api.Features.Tickets;
 using OfficeHelpdesk.Api.Features.Workspaces;
 
@@ -74,7 +76,7 @@ public sealed class DemoWorkspaceFactory(HelpdeskDbContext database, UserManager
             Reply(folder, arif, "I have asked the folder owner to approve the request and will update you as soon as it comes through.", false, 2 * Hour);
             Reply(folder, sofia, "Folder owner is on leave until Thursday. Approvals can also go through Priya in Marketing Ops.", true, 90 * Min);
 
-            Open(daniel, "Meeting room Wi-Fi drops every few minutes", "In the big meeting room the Wi-Fi disconnects every few minutes, which breaks every video call. Several people noticed.", TicketCategory.Network, TicketImpact.WholeOffice, 40 * Min);
+            var wifi = Open(daniel, "Meeting room Wi-Fi drops every few minutes", "In the big meeting room the Wi-Fi disconnects every few minutes, which breaks every video call. Several people noticed.", TicketCategory.Network, TicketImpact.WholeOffice, 40 * Min);
 
             var printer = Open(daniel, "Finance printer jams on every invoice run", "The printer by the finance desks jams about halfway through every invoice batch. We have to print them before the end of the day.", TicketCategory.Printer, TicketImpact.WholeOffice, 3 * Hour + 30 * Min);
             Claim(printer, sofia, 3 * Hour);
@@ -107,13 +109,47 @@ public sealed class DemoWorkspaceFactory(HelpdeskDbContext database, UserManager
             Resolve(monitor, arif, "Updated the dock firmware and swapped the DisplayPort cable.", 2 * Day - 5 * Hour);
             Confirm(monitor, daniel, Day + 16 * Hour);
 
-            Open(maya, "Request: standing desk mat for the design corner", "Not urgent. Could we get an anti-fatigue mat for the standing desk in the design corner?", TicketCategory.Other, TicketImpact.JustMe, Day);
+            var mat = Open(maya, "Request: standing desk mat for the design corner", "Not urgent. Could we get an anti-fatigue mat for the standing desk in the design corner?", TicketCategory.Other, TicketImpact.JustMe, Day);
 
             var slack = Open(daniel, "Slack desktop app keeps asking me to sign in", "Slack signs me out every few hours on the desktop app. The browser version is fine.", TicketCategory.Software, TicketImpact.MyTeam, 20 * Hour);
             Claim(slack, arif, 19 * Hour);
 
             workspace.NextTicketNumber = number;
+
+            // Maya has two unread (a question and a fix to confirm) so the bell is alive on a fresh demo.
+            Notify(maya, NotificationKind.WaitingOnYou, waiting, arif, 2 * Hour, read: false);
+            Notify(maya, NotificationKind.Resolved, excel, arif, 6 * Hour, read: false);
+            Notify(maya, NotificationKind.Replied, folder, arif, 2 * Hour, read: true);
+            Notify(daniel, NotificationKind.Replied, vpn, sofia, 26 * Hour, read: true);
+            foreach (var technician in new[] { arif, sofia })
+            {
+                Notify(technician, NotificationKind.NewTicket, wifi, daniel, 40 * Min, read: false);
+                Notify(technician, NotificationKind.NewTicket, mat, maya, Day, read: true);
+            }
+            Notify(sofia, NotificationKind.Replied, printer, daniel, Hour, read: false);
+
+            Deflect(TicketCategory.Printer, "printer-offline", 6 * Hour);
+            Deflect(TicketCategory.AccountAccess, "forgot-password", Day);
+            Deflect(TicketCategory.Network, "wifi-keeps-dropping", 2 * Day);
+            Deflect(TicketCategory.AccountAccess, "mfa-code-problem", 3 * Day);
+            Deflect(TicketCategory.Software, "slow-computer", 4 * Day);
+            Deflect(TicketCategory.Printer, "paper-jam", 5 * Day);
         }
+
+        private void Notify(AppUser recipient, NotificationKind kind, Ticket ticket, AppUser actor, TimeSpan age, bool read) =>
+            database.Notifications.Add(new Notification
+            {
+                WorkspaceId = workspace.Id,
+                RecipientId = recipient.Id,
+                TicketId = ticket.Id,
+                Kind = kind,
+                ActorId = actor.Id,
+                CreatedAt = now - age,
+                ReadAt = read ? now - age + 30 * Min : null
+            });
+
+        private void Deflect(TicketCategory category, string key, TimeSpan age) =>
+            database.QuickFixDeflections.Add(new QuickFixDeflection { WorkspaceId = workspace.Id, Category = category, ArticleKey = key, OccurredAt = now - age });
 
         private Ticket Open(AppUser reporter, string title, string description, TicketCategory category, TicketImpact impact, TimeSpan age)
         {

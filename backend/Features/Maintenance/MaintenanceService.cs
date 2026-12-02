@@ -74,6 +74,8 @@ public sealed class MaintenanceService(IServiceScopeFactory scopes, IConfigurati
         {
             await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
             var userIds = database.Users.Where(user => user.WorkspaceId == id).Select(user => user.Id);
+            await database.Notifications.IgnoreQueryFilters().Where(item => item.WorkspaceId == id).ExecuteDeleteAsync(cancellationToken);
+            await database.QuickFixDeflections.IgnoreQueryFilters().Where(item => item.WorkspaceId == id).ExecuteDeleteAsync(cancellationToken);
             await database.TicketComments.IgnoreQueryFilters().Where(item => item.WorkspaceId == id).ExecuteDeleteAsync(cancellationToken);
             await database.TicketActivities.IgnoreQueryFilters().Where(item => item.WorkspaceId == id).ExecuteDeleteAsync(cancellationToken);
             await database.Tickets.IgnoreQueryFilters().Where(item => item.WorkspaceId == id).ExecuteDeleteAsync(cancellationToken);
