@@ -33,6 +33,7 @@ public sealed class Ticket
     public DateTime? ResolvedAt { get; set; }
     public DateTime? ClosedAt { get; set; }
     public DateTime? DueAt { get; set; }
+    public DateTime SlaStartedAt { get; set; }
     public DateTime? PausedSince { get; set; }
     public long TotalPausedTicks { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -44,6 +45,7 @@ public sealed class TicketActivity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TicketId { get; set; }
+    public Guid WorkspaceId { get; set; }
     public string ActorId { get; set; } = string.Empty;
     public TicketAction Action { get; set; }
     public string? Note { get; set; }
@@ -54,6 +56,7 @@ public sealed class TicketComment
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TicketId { get; set; }
+    public Guid WorkspaceId { get; set; }
     public string ActorId { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
     public bool IsInternal { get; set; }

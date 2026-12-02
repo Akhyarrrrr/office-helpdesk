@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OfficeHelpdesk.Api.Data;
 using OfficeHelpdesk.Api.Features.Auth;
+using OfficeHelpdesk.Api.Features.Workspaces;
 
 namespace OfficeHelpdesk.Api.Tests;
 
@@ -162,7 +163,7 @@ public sealed class AuthApiTests(HelpdeskFixture fixture)
         var existing = (await manager.FindByEmailAsync("technician.b@example.test"))!;
         Assert.Equal("Updated synthetic technician", existing.DisplayName);
         Assert.True(await manager.CheckPasswordAsync(existing, "ChangedFixtureOnly!2026"));
-        Assert.Equal(4, await check.ServiceProvider.GetRequiredService<HelpdeskDbContext>().Users.CountAsync());
+        Assert.Equal(4, await check.ServiceProvider.GetRequiredService<HelpdeskDbContext>().Users.CountAsync(item => item.WorkspaceId == Workspace.SampleOfficeId));
     }
 
     [Fact]

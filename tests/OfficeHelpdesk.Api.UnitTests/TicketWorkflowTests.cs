@@ -283,6 +283,19 @@ public sealed class TicketWorkflowTests
     }
 
     [Fact]
+    public void Triage_after_reopen_counts_from_the_reopen_and_forgets_earlier_pauses()
+    {
+        var ticket = Waiting(T0.AddHours(1));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Resolve(ticket, Tech1, T0.AddHours(3)));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Reopen(ticket, Reporter, T0.AddHours(30)));
+        Assert.Equal(0, ticket.TotalPausedTicks);
+
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, TicketPriority.High, null, T0.AddHours(31)));
+
+        Assert.Equal(T0.AddHours(30 + 4), ticket.DueAt);
+    }
+
+    [Fact]
     public void Reopen_restarts_the_target_and_keeps_the_assignee()
     {
         var ticket = Resolved(T0.AddHours(1));

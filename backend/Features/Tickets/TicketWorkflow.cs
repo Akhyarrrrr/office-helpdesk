@@ -10,7 +10,7 @@ public enum SlaState { OnTrack, AtRisk, Breached, Paused, None }
 /// </summary>
 public static class TicketWorkflow
 {
-    private static readonly TimeSpan AutoCloseAfter = TimeSpan.FromDays(3);
+    public static readonly TimeSpan AutoCloseAfter = TimeSpan.FromDays(3);
 
     public static TimeSpan Target(TicketPriority priority) => priority switch
     {
@@ -33,6 +33,7 @@ public static class TicketWorkflow
         ticket.Priority = PriorityFor(impact);
         ticket.Status = TicketStatus.New;
         ticket.CreatedAt = ticket.UpdatedAt = now;
+        ticket.SlaStartedAt = now;
         ticket.DueAt = now + Target(ticket.Priority);
     }
 
@@ -74,7 +75,7 @@ public static class TicketWorkflow
         if (priority is { } newPriority && newPriority != ticket.Priority)
         {
             ticket.Priority = newPriority;
-            ticket.DueAt = ticket.CreatedAt + Target(newPriority) + TimeSpan.FromTicks(ticket.TotalPausedTicks);
+            ticket.DueAt = ticket.SlaStartedAt + Target(newPriority) + TimeSpan.FromTicks(ticket.TotalPausedTicks);
         }
         if (category is { } newCategory) ticket.Category = newCategory;
         return WorkflowOutcome.Ok;
@@ -125,7 +126,9 @@ public static class TicketWorkflow
         if (!IsReporter(ticket, actor)) return WorkflowOutcome.Forbidden;
         if (ticket.Status != TicketStatus.Resolved) return WorkflowOutcome.InvalidState;
         ticket.Status = TicketStatus.InProgress;
+        ticket.SlaStartedAt = now;
         ticket.DueAt = now + Target(ticket.Priority);
+        ticket.TotalPausedTicks = 0;
         ticket.PausedSince = null;
         return WorkflowOutcome.Ok;
     }

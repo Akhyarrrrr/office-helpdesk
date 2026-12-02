@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using OfficeHelpdesk.Api.Features.Auth;
 using OfficeHelpdesk.Api.Features.Tickets;
@@ -7,9 +8,13 @@ using OfficeHelpdesk.Api.Features.Workspaces;
 
 namespace OfficeHelpdesk.Api.Data;
 
-public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> options)
+public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> options, IHttpContextAccessor? httpContext = null)
     : IdentityDbContext<AppUser>(options), IDataProtectionKeyContext
 {
+    /// <summary>The caller's workspace. Null (no request, or no claim) makes every query filter match nothing.</summary>
+    public Guid? CurrentWorkspaceId =>
+        Guid.TryParse(httpContext?.HttpContext?.User.FindFirstValue(WorkspaceClaims.WorkspaceId), out var id) ? id : null;
+
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketActivity> TicketActivities => Set<TicketActivity>();
@@ -32,6 +37,7 @@ public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> option
         });
         builder.Entity<Ticket>(ticket =>
         {
+            ticket.HasQueryFilter(item => item.WorkspaceId == CurrentWorkspaceId);
             ticket.HasIndex(item => new { item.WorkspaceId, item.Number }).IsUnique();
             ticket.HasOne<Workspace>().WithMany().HasForeignKey(item => item.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             ticket.Property(item => item.Title).HasMaxLength(120).IsRequired();
@@ -50,12 +56,16 @@ public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> option
         });
         builder.Entity<TicketActivity>(activity =>
         {
+            activity.HasQueryFilter(item => item.WorkspaceId == CurrentWorkspaceId);
+            activity.HasOne<Workspace>().WithMany().HasForeignKey(item => item.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             activity.Property(item => item.Action).HasConversion<string>().HasMaxLength(32);
             activity.Property(item => item.Note).HasMaxLength(4000);
             activity.HasOne<AppUser>().WithMany().HasForeignKey(item => item.ActorId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<TicketComment>(comment =>
         {
+            comment.HasQueryFilter(item => item.WorkspaceId == CurrentWorkspaceId);
+            comment.HasOne<Workspace>().WithMany().HasForeignKey(item => item.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             comment.Property(item => item.Body).HasMaxLength(4000).IsRequired();
             comment.HasOne<Ticket>().WithMany().HasForeignKey(item => item.TicketId).OnDelete(DeleteBehavior.Restrict);
             comment.HasOne<AppUser>().WithMany().HasForeignKey(item => item.ActorId).OnDelete(DeleteBehavior.Restrict);

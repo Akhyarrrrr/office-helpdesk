@@ -9,14 +9,15 @@ using Testcontainers.PostgreSql;
 
 namespace OfficeHelpdesk.Api.Tests;
 
-public sealed class HelpdeskFactory(string connectionString, bool exposeDemoCredentials = false, string? demoPassword = null) : WebApplicationFactory<Program>
+public sealed class HelpdeskFactory(string connectionString, int demoPermitLimit = 1000) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Helpdesk", connectionString);
-        builder.UseSetting("DemoAccounts:Password", demoPassword ?? HelpdeskFixture.DemoPassword);
-        builder.UseSetting("DemoAccounts:ExposeCredentials", exposeDemoCredentials.ToString());
+        builder.UseSetting("DemoAccounts:Password", HelpdeskFixture.DemoPassword);
+        builder.UseSetting("DemoRateLimit:PermitLimit", demoPermitLimit.ToString());
+        builder.UseSetting("Maintenance:Enabled", "false");
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
     }
 }

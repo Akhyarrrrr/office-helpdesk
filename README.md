@@ -23,7 +23,7 @@ npm start
 
 Open http://localhost:4200. Setup creates the dedicated PostgreSQL container, applies migrations, and seeds missing demo accounts without overwriting existing accounts or tickets. Local configuration is in the ignored `.env`; PostgreSQL data is in `.data/postgres`.
 
-The login page includes a demo account chooser and its configured password. All demo data is synthetic and shared. Do not enter personal information or reuse a real password. Set `EXPOSE_DEMO_CREDENTIALS=false` in `.env` to hide the chooser. Outside the local scripts, disclosure requires `DemoAccounts__ExposeCredentials=true`.
+Visitors start a private demo workspace (`POST /api/demo/start`) with seeded people and tickets, and switch between them without a password. Each workspace is deleted 24 hours after its last activity, and starting one is rate limited per IP (`DemoRateLimit:PermitLimit` and `DemoRateLimit:WindowMinutes`, default 10 per 60 minutes). The four accounts in `.local/demo-access.txt` belong to the permanent Sample Office workspace and use the local password from `.env`. All demo data is synthetic. Do not enter personal information or reuse a real password.
 
 ## Build and test
 

@@ -17,6 +17,5 @@ if (-not $taskValues.POSTGRES_PASSWORD -or -not $taskValues.DEMO_PASSWORD) {
 
 $env:ConnectionStrings__Helpdesk = "Host=127.0.0.1;Port=55432;Database=office_helpdesk;Username=office_helpdesk;Password=$($taskValues.POSTGRES_PASSWORD)"
 $env:DemoAccounts__Password = $taskValues.DEMO_PASSWORD
-$env:DemoAccounts__ExposeCredentials = if ($taskValues.ContainsKey('EXPOSE_DEMO_CREDENTIALS')) { $taskValues.EXPOSE_DEMO_CREDENTIALS } else { 'true' }
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:DOTNET_ENVIRONMENT = 'Development'

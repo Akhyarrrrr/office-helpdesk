@@ -59,4 +59,3 @@ public static class DemoSeeder
 }
 
 public sealed record DemoAccount(string Name, string Email, string Role);
-public sealed record DemoAccess(string Password, IReadOnlyList<DemoAccount> Accounts);

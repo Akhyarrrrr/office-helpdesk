@@ -64,8 +64,8 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
     [Authorize(Roles = Roles.Technician)]
     public async Task<ActionResult<TechnicianSummary[]>> Technicians(CancellationToken cancellationToken)
     {
-        var workspaceId = (await CurrentUser(cancellationToken)).WorkspaceId;
-        return Ok(await TechniciansIn(workspaceId).OrderBy(user => user.DisplayName)
+        if (await CurrentUser(cancellationToken) is not { } user) return Unauthorized();
+        return Ok(await TechniciansIn(user.WorkspaceId).OrderBy(user => user.DisplayName)
             .Select(user => new TechnicianSummary(user.Id, user.DisplayName, user.JobTitle)).ToArrayAsync(cancellationToken));
     }
 
@@ -77,7 +77,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var now = Now;
-            var user = await CurrentUser(cancellationToken);
+            if (await CurrentUser(cancellationToken) is not { } user) return Unauthorized();
             var workspace = await database.Workspaces.SingleAsync(item => item.Id == user.WorkspaceId, cancellationToken);
             var ticket = new Ticket
             {
@@ -90,7 +90,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
             };
             TicketWorkflow.Open(ticket, user.Id, request.Impact!.Value, now);
             workspace.LastActivityAt = now;
-            ticket.Activities.Add(new TicketActivity { TicketId = ticket.Id, ActorId = user.Id, Action = TicketAction.Created, OccurredAt = now });
+            ticket.Activities.Add(new TicketActivity { TicketId = ticket.Id, WorkspaceId = workspace.Id, ActorId = user.Id, Action = TicketAction.Created, OccurredAt = now });
             database.Tickets.Add(ticket);
             try { await database.SaveChangesAsync(cancellationToken); }
             catch (DbUpdateConcurrencyException) when (attempt == 0)
@@ -166,7 +166,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var now = Now;
         if (Reject(ticket, request.Version, TicketWorkflow.RequestInfo(ticket, Me, now)) is { } rejected) return rejected;
         var body = request.Body.Trim();
-        database.TicketComments.Add(new TicketComment { TicketId = id, ActorId = UserId, Body = body, CreatedAt = now });
+        database.TicketComments.Add(new TicketComment { TicketId = id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Body = body, CreatedAt = now });
         return await Save(ticket, now, cancellationToken, (TicketAction.WaitingOnEmployee, body));
     }
 
@@ -212,7 +212,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var (wasWaiting, now) = (ticket.Status == TicketStatus.WaitingOnEmployee, Now);
         if (Reject(ticket, request.Version, TicketWorkflow.Reply(ticket, Me, request.Internal, now)) is { } rejected) return rejected;
         var body = request.Body.Trim();
-        database.TicketComments.Add(new TicketComment { TicketId = id, ActorId = UserId, Body = body, IsInternal = request.Internal, CreatedAt = now });
+        database.TicketComments.Add(new TicketComment { TicketId = id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Body = body, IsInternal = request.Internal, CreatedAt = now });
         var activities = new List<(TicketAction, string?)> { (request.Internal ? TicketAction.InternalNote : TicketAction.Commented, body) };
         if (wasWaiting && ticket.Status == TicketStatus.InProgress) activities.Add((TicketAction.Resumed, null));
         return await Save(ticket, now, cancellationToken, [.. activities]);
@@ -221,8 +221,8 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
     private Task<Ticket?> Load(Guid id, CancellationToken cancellationToken) =>
         VisibleTickets().SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken);
 
-    private Task<AppUser> CurrentUser(CancellationToken cancellationToken) =>
-        database.Users.SingleAsync(user => user.Id == UserId, cancellationToken);
+    private Task<AppUser?> CurrentUser(CancellationToken cancellationToken) =>
+        database.Users.SingleOrDefaultAsync(user => user.Id == UserId && user.WorkspaceId == database.CurrentWorkspaceId, cancellationToken);
 
     private IQueryable<AppUser> TechniciansIn(Guid workspaceId) =>
         from user in database.Users
@@ -247,7 +247,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         ticket.Version++;
         ticket.UpdatedAt = now;
         foreach (var (action, note) in activities)
-            database.TicketActivities.Add(new TicketActivity { TicketId = ticket.Id, ActorId = UserId, Action = action, Note = note, OccurredAt = now });
+            database.TicketActivities.Add(new TicketActivity { TicketId = ticket.Id, WorkspaceId = ticket.WorkspaceId, ActorId = UserId, Action = action, Note = note, OccurredAt = now });
         try { await database.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return Changed(); }
         // Separate statement: the workspace row's concurrency token should only be contended by ticket creation.

@@ -16,7 +16,7 @@ if (-not (Test-Path -LiteralPath '.env')) {
     } finally {
         $taskRandom.Dispose()
     }
-    @("POSTGRES_PASSWORD=$taskDatabasePassword", "DEMO_PASSWORD=$taskDemoPassword", 'EXPOSE_DEMO_CREDENTIALS=true') | Set-Content -LiteralPath '.env' -Encoding utf8
+    @("POSTGRES_PASSWORD=$taskDatabasePassword", "DEMO_PASSWORD=$taskDemoPassword") | Set-Content -LiteralPath '.env' -Encoding utf8
     @(
         'Office Helpdesk local demo access',
         'All accounts share synthetic demo data. Never use a real password or personal data.',
