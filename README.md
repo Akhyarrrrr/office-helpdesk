@@ -25,17 +25,19 @@ Open http://localhost:4200. Setup creates the dedicated PostgreSQL container, ap
 
 The login page includes a demo account chooser and its configured password. All demo data is synthetic and shared. Do not enter personal information or reuse a real password. Set `EXPOSE_DEMO_CREDENTIALS=false` in `.env` to hide the chooser. Outside the local scripts, disclosure requires `DemoAccounts__ExposeCredentials=true`.
 
-## Build and format
+## Build and test
 
 ```powershell
 .\scripts\dotnet.ps1 build --configuration Release
+.\scripts\dotnet.ps1 test --configuration Release --no-build
 .\scripts\dotnet.ps1 format whitespace OfficeHelpdesk.slnx --verify-no-changes --no-restore
 cd frontend
 npm run format:check
 npm run build
+npm test
 ```
 
-GitHub Actions checks production builds and formatting; automated behavior tests are not included.
+API tests run against a disposable PostgreSQL container (Testcontainers) with real Identity cookies, so Docker must be running. GitHub Actions runs builds, formatting, and both test suites.
 
 ## Publish locally
 

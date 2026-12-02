@@ -6,4 +6,5 @@
 - Use a dedicated helpdesk database. Never access or modify Gilir containers or databases.
 - Never commit credentials, local database files, Data Protection keys, or browser storage.
 - Push and deployment require the user's approval.
-- Automated tests and process documentation are not part of this repository. CI checks builds and formatting only.
+- Process documentation is not part of this repository. Plans live in the ignored `.local/` folder.
+- Backend integration tests use PostgreSQL (Testcontainers) and actual Identity authentication. CI runs builds, formatting, and all test suites.

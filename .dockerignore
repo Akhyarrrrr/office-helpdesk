@@ -8,5 +8,7 @@
 **/dist
 **/bin
 **/obj
+**/TestResults
+tests
 .impeccable
 **/.vscode
