@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OfficeHelpdesk.Api.Features.Auth;
 using OfficeHelpdesk.Api.Features.Tickets;
+using OfficeHelpdesk.Api.Features.Workspaces;
 
 namespace OfficeHelpdesk.Api.Data;
 
@@ -13,26 +14,38 @@ public sealed class HelpdeskDbContext(DbContextOptions<HelpdeskDbContext> option
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketActivity> TicketActivities => Set<TicketActivity>();
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        builder.Entity<AppUser>().Property(user => user.DisplayName).HasMaxLength(100).IsRequired();
+        builder.Entity<Workspace>(workspace =>
+        {
+            workspace.Property(item => item.Name).HasMaxLength(80).IsRequired();
+            workspace.Property(item => item.NextTicketNumber).IsConcurrencyToken();
+        });
+        builder.Entity<AppUser>(user =>
+        {
+            user.Property(item => item.DisplayName).HasMaxLength(100).IsRequired();
+            user.Property(item => item.JobTitle).HasMaxLength(60).HasDefaultValue(string.Empty).IsRequired();
+            user.HasOne<Workspace>().WithMany().HasForeignKey(item => item.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<Ticket>(ticket =>
         {
-            ticket.Property(item => item.Number).UseIdentityByDefaultColumn();
-            ticket.HasIndex(item => item.Number).IsUnique();
+            ticket.HasIndex(item => new { item.WorkspaceId, item.Number }).IsUnique();
+            ticket.HasOne<Workspace>().WithMany().HasForeignKey(item => item.WorkspaceId).OnDelete(DeleteBehavior.Restrict);
             ticket.Property(item => item.Title).HasMaxLength(120).IsRequired();
             ticket.Property(item => item.Description).HasMaxLength(4000).IsRequired();
             ticket.Property(item => item.Version).HasDefaultValue(1L).IsConcurrencyToken();
             ticket.Property(item => item.ResolutionNote).HasMaxLength(4000);
             ticket.Property(item => item.Category).HasConversion<string>().HasMaxLength(32);
             ticket.Property(item => item.Priority).HasConversion<string>().HasMaxLength(16);
-            ticket.Property(item => item.Status).HasConversion<string>().HasMaxLength(16);
+            ticket.Property(item => item.Impact).HasConversion<string>().HasMaxLength(16);
+            ticket.Property(item => item.Status).HasConversion<string>().HasMaxLength(24);
             ticket.HasOne(item => item.CreatedBy).WithMany().HasForeignKey(item => item.CreatedById).OnDelete(DeleteBehavior.Restrict);
             ticket.HasOne(item => item.AssignedTo).WithMany().HasForeignKey(item => item.AssignedToId).OnDelete(DeleteBehavior.Restrict);
             ticket.HasIndex(item => new { item.CreatedById, item.CreatedAt, item.Id });
-            ticket.HasIndex(item => new { item.Status, item.CreatedAt });
+            ticket.HasIndex(item => new { item.WorkspaceId, item.Status, item.CreatedAt });
             ticket.HasMany(item => item.Activities).WithOne().HasForeignKey(item => item.TicketId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<TicketActivity>(activity =>

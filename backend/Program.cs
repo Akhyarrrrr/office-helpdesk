@@ -13,6 +13,7 @@ var connectionString = builder.Configuration.GetConnectionString("Helpdesk")
     ?? throw new InvalidOperationException("ConnectionStrings:Helpdesk is required. Run scripts/setup.ps1 and scripts/start-api.ps1 for local development.");
 var development = builder.Environment.IsDevelopment();
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<HelpdeskDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddDataProtection()
     .SetApplicationName("OfficeHelpdesk")

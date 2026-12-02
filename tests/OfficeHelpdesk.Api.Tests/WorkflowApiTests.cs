@@ -21,7 +21,7 @@ public sealed class WorkflowApiTests(HelpdeskFixture fixture)
 
     private static async Task<JsonElement> Create(HttpClient employee, string? title = null)
     {
-        var response = await employee.PostAsJsonAsync("/api/tickets", new { title = title ?? $"Printer {Guid.NewGuid()}", description = "Synthetic printer issue.", category = "Printer", priority = "Normal" });
+        var response = await employee.PostAsJsonAsync("/api/tickets", new { title = title ?? $"Printer {Guid.NewGuid()}", description = "Synthetic printer issue.", category = "Printer", impact = "MyTeam" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
@@ -133,7 +133,7 @@ public sealed class WorkflowApiTests(HelpdeskFixture fixture)
         using var technician = await Client("technician.a@example.test");
         var unique = $"Queue%_{Guid.NewGuid()}";
         var ticket = await Create(employee, unique);
-        var query = "?search=" + Uri.EscapeDataString(unique) + "&status=Open&category=Printer&priority=Normal";
+        var query = "?search=" + Uri.EscapeDataString(unique) + "&status=New&category=Printer&priority=Normal";
         var page = await employee.GetFromJsonAsync<JsonElement>("/api/tickets" + query);
         Assert.Single(page.GetProperty("items").EnumerateArray());
         var hidden = await other.GetFromJsonAsync<JsonElement>("/api/tickets" + query);

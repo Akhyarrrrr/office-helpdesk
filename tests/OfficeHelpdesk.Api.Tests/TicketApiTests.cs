@@ -27,7 +27,7 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
             title,
             description = "The original document is stuck in the shared printer queue.",
             category = "Printer",
-            priority = "Normal"
+            impact = "MyTeam"
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -35,7 +35,7 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
         Assert.NotEqual(Guid.Empty, ticket.Id);
         Assert.Matches("^HD-[0-9]{4,}$", ticket.Reference);
         Assert.Equal(title, ticket.Title);
-        Assert.Equal("Open", ticket.Status);
+        Assert.Equal("New", ticket.Status);
         Assert.Equal("Printer", ticket.Category);
         Assert.Equal("Normal", ticket.Priority);
         Assert.Equal(TimeSpan.Zero, ticket.CreatedAt.Offset);
@@ -77,13 +77,14 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
             title = "Synthetic printer ownership test",
             description = "A synthetic printer problem.",
             category = "Printer",
+            impact = "MyTeam",
             createdById = "a-different-user",
             status = "Resolved",
             createdAt = "2000-01-01T00:00:00Z"
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var ticket = (await response.Content.ReadFromJsonAsync<TicketDocument>())!;
-        Assert.Equal("Open", ticket.Status);
+        Assert.Equal("New", ticket.Status);
         Assert.Equal("Normal", ticket.Priority);
         Assert.True(ticket.CreatedAt > DateTimeOffset.UtcNow.AddMinutes(-1));
 
@@ -127,7 +128,7 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
     [InlineData("title", "   ")]
     [InlineData("description", " \r\n ")]
     [InlineData("category", "Unknown")]
-    [InlineData("priority", "Urgent")]
+    [InlineData("impact", "Urgent")]
     public async Task Invalid_ticket_fields_return_400_without_writes(string field, string value)
     {
         using var client = fixture.CreateClient();
@@ -158,7 +159,8 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
     [Theory]
     [InlineData("category", null)]
     [InlineData("category", 0)]
-    [InlineData("priority", 99)]
+    [InlineData("impact", null)]
+    [InlineData("impact", 99)]
     public async Task Category_is_required_and_numeric_enum_values_are_rejected(string field, object? value)
     {
         using var client = fixture.CreateClient();
@@ -227,7 +229,7 @@ public sealed class TicketApiTests(HelpdeskFixture fixture)
         ["title"] = "Documents are stuck in the office printer queue.",
         ["description"] = "The original document has not printed from the shared office printer.",
         ["category"] = "Printer",
-        ["priority"] = "Normal"
+        ["impact"] = "MyTeam"
     };
 
     private static async Task<TicketDocument> CreateAsync(HttpClient client)

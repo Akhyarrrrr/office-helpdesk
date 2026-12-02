@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OfficeHelpdesk.Api.Tests/OfficeHelpdesk.Api.Tests.csproj" />
+    <Project Path="tests/OfficeHelpdesk.Api.UnitTests/OfficeHelpdesk.Api.UnitTests.csproj" />
   </Folder>
 </Solution>
