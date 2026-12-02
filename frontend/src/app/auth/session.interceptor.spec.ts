@@ -17,7 +17,7 @@ describe('session expiry', () => {
       providers: [
         provideHttpClient(withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
-        { provide: Router, useValue: { navigate, url: '/tickets?page=2' } },
+        { provide: Router, useValue: { navigate, url: '/requests' } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -25,20 +25,20 @@ describe('session expiry', () => {
     auth = TestBed.inject(AuthService);
     auth.user.set({
       id: 'demo',
-      displayName: 'Employee A',
-      email: 'employee.a@example.test',
+      displayName: 'Maya Chen',
+      email: 'maya@demo.example.test',
       role: 'Employee',
+      jobTitle: 'Marketing Lead',
+      workspace: { id: 'w', name: 'Northwind Studio', isDemo: true },
     });
   });
   afterEach(() => http.verify());
 
-  it('clears an expired identity and preserves the ticket page for sign-in', () => {
+  it('clears an expired identity and sends the visitor to the landing page', () => {
     client.get('/api/tickets').subscribe({ error: () => {} });
     http.expectOne('/api/tickets').flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(auth.user()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/login'], {
-      queryParams: { reason: 'expired', returnUrl: '/tickets?page=2' },
-    });
+    expect(navigate).toHaveBeenCalledWith(['/'], { queryParams: { reason: 'expired' } });
   });
 
   it('keeps login failures on the login form instead of redirecting', () => {

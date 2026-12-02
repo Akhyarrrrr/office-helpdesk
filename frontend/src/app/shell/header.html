@@ -1,0 +1,195 @@
+<header class="hdr">
+  <a class="brand" routerLink="/" aria-label="Office Helpdesk home">
+    <span class="brand-mark"><app-icon name="check" /></span>
+    <span class="brand-name">Office Helpdesk</span>
+  </a>
+
+  @if (user(); as u) {
+    <nav class="nav" aria-label="Main">
+      @if (u.role === 'Employee') {
+        <a routerLink="/requests" routerLinkActive ariaCurrentWhenActive="page">My requests</a>
+      } @else {
+        <a routerLink="/board" routerLinkActive ariaCurrentWhenActive="page">Board</a>
+        <a routerLink="/insights" routerLinkActive ariaCurrentWhenActive="page">Insights</a>
+      }
+    </nav>
+
+    <div class="hdr-r">
+      @if (showTour()) {
+        <button
+          class="tour-btn"
+          [matMenuTriggerFor]="tourMenu"
+          [attr.aria-label]="'Guided tour, ' + tour.doneCount() + ' of 4 done'"
+        >
+          <svg class="ring" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" fill="none" stroke="#e8e8ed" stroke-width="2.5" />
+            <circle
+              cx="10"
+              cy="10"
+              r="8"
+              fill="none"
+              stroke="#34c759"
+              stroke-width="2.5"
+              [attr.stroke-dasharray]="ringDash()"
+              transform="rotate(-90 10 10)"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="tour-label">Tour {{ tour.doneCount() }} of 4</span>
+        </button>
+      }
+
+      <button class="ibtn" [matMenuTriggerFor]="bellMenu" [attr.aria-label]="bellLabel()">
+        <app-icon name="bell" />
+        @if (notifications.unreadCount() > 0) {
+          <span class="badge" aria-hidden="true">{{ notifications.unreadCount() }}</span>
+        }
+      </button>
+
+      <button
+        class="who"
+        [matMenuTriggerFor]="whoMenu"
+        [attr.aria-label]="'Viewing as ' + u.displayName + ', ' + u.role + '. Switch person'"
+      >
+        <app-avatar [name]="u.displayName" size="s" />
+        <span class="who-text">
+          @if (isDemo()) {
+            Viewing as
+          }
+          {{ firstName() }}</span
+        >
+        <span class="muted who-role">· {{ u.role }}</span>
+        <app-icon name="down" />
+      </button>
+    </div>
+  } @else {
+    <div class="hdr-r">
+      <a class="plain-link" routerLink="/login">Sign in</a>
+    </div>
+  }
+</header>
+
+<mat-menu #tourMenu="matMenu" class="clarity-pop" xPosition="before">
+  <div class="pop-body" role="dialog" aria-label="Guided tour" (click)="stop($event)">
+    <h4>Try the whole loop</h4>
+    <div
+      class="tour-prog"
+      role="progressbar"
+      aria-label="Tour progress"
+      aria-valuemin="0"
+      aria-valuemax="4"
+      [attr.aria-valuenow]="tour.doneCount()"
+    >
+      <span [style.width.%]="tour.doneCount() * 25"></span>
+    </div>
+    <ol class="tour">
+      @for (step of tour.steps; track step.key) {
+        <li
+          [class.ok]="tour.doneKeys().includes(step.key)"
+          [class.next]="tour.nextKey() === step.key"
+        >
+          <span class="bx">
+            @if (tour.doneKeys().includes(step.key)) {
+              <app-icon name="check" />
+            }
+          </span>
+          <span>
+            <span class="step-label"
+              >{{ step.label }}
+              @if (tour.doneKeys().includes(step.key)) {
+                <span class="sr"> (done)</span>
+              }
+            </span>
+            @if (tour.nextKey() === step.key) {
+              <small>{{ step.hint }}</small>
+            }
+          </span>
+        </li>
+      }
+    </ol>
+    <div class="pop-foot">
+      <button class="link-btn" (click)="tour.dismiss()">Hide tour</button>
+    </div>
+  </div>
+</mat-menu>
+
+<mat-menu #bellMenu="matMenu" class="clarity-pop" xPosition="before">
+  <div class="pop-body notif" role="dialog" aria-label="Notifications" (click)="stop($event)">
+    <div class="pop-head">
+      <h4>Notifications</h4>
+      @if (notifications.unreadCount() > 0) {
+        <button class="link-btn" (click)="markAllRead($event)">Mark all read</button>
+      }
+    </div>
+    @for (item of notifications.items(); track item.id) {
+      <button mat-menu-item class="noti" [class.unread]="!item.read" (click)="open(item)">
+        <app-avatar [name]="item.actorName" />
+        <span class="noti-text">
+          <span class="ref">{{ item.ticketReference }}</span>
+          <span class="noti-line">
+            @if (!item.read) {
+              <span class="sr">Unread. </span>
+            }
+            {{ item.actorName }} {{ text(item) }}</span
+          >
+          <small>{{ item.ticketTitle }} · {{ ago(item.createdAt) }}</small>
+        </span>
+      </button>
+    } @empty {
+      <p class="empty">You're all caught up.</p>
+    }
+  </div>
+</mat-menu>
+
+<mat-menu #whoMenu="matMenu" class="clarity-pop" xPosition="before">
+  @if (isDemo()) {
+    <div class="pop-body" (click)="stop($event)">
+      <h4>Switch person, no password</h4>
+      @if (error()) {
+        <p class="menu-error" role="alert">{{ error() }}</p>
+      }
+    </div>
+    <p class="opt-group" role="presentation">Employees</p>
+    @for (p of employees(); track p.id) {
+      <button
+        mat-menu-item
+        class="opt"
+        role="menuitemradio"
+        [attr.aria-checked]="p.id === user()?.id"
+        (click)="switchTo(p)"
+      >
+        <app-avatar [name]="p.displayName" />
+        <span
+          ><b>{{ p.displayName }}</b
+          ><small>{{ p.jobTitle }}</small></span
+        >
+        @if (p.id === user()?.id) {
+          <app-icon class="chk" name="check" />
+        }
+      </button>
+    }
+    <p class="opt-group" role="presentation">Technicians</p>
+    @for (p of technicians(); track p.id) {
+      <button
+        mat-menu-item
+        class="opt"
+        role="menuitemradio"
+        [attr.aria-checked]="p.id === user()?.id"
+        (click)="switchTo(p)"
+      >
+        <app-avatar [name]="p.displayName" />
+        <span
+          ><b>{{ p.displayName }}</b
+          ><small>{{ p.jobTitle }}</small></span
+        >
+        @if (p.id === user()?.id) {
+          <app-icon class="chk" name="check" />
+        }
+      </button>
+    }
+  }
+  <button mat-menu-item class="opt out" (click)="signOut()">
+    <app-icon name="logout" />
+    <span>{{ isDemo() ? 'Leave demo' : 'Sign out' }}</span>
+  </button>
+</mat-menu>

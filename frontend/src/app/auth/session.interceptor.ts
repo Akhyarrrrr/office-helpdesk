@@ -16,9 +16,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
         !request.url.startsWith('/api/auth/')
       ) {
         auth.expireSession();
-        void router.navigate(['/login'], {
-          queryParams: { reason: 'expired', returnUrl: router.url },
-        });
+        void router.navigate(['/'], { queryParams: { reason: 'expired' } });
       }
       return throwError(() => error);
     }),
