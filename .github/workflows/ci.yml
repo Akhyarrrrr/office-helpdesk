@@ -37,3 +37,40 @@ jobs:
         with:
           name: api-test-results
           path: '**/TestResults/*.trx'
+
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.18.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Create throwaway environment
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "DEMO_PASSWORD=Demo9!$(openssl rand -hex 16)"
+          } > .env
+      - name: Start the app
+        run: docker compose --profile app up -d --build --wait
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+      - name: Collect compose logs
+        if: failure()
+        run: docker compose --profile app logs --no-color > compose.log
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            compose.log
+          if-no-files-found: ignore

@@ -19,3 +19,31 @@ services:
       start_period: 30s
       retries: 20
     restart: unless-stopped
+
+  # Opt-in: `docker compose --profile app up -d --build`. Plain `docker compose up` starts only postgres.
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Development, not Production: Production forces Secure cookies, which browsers drop on plain http://localhost.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Helpdesk: Host=postgres;Port=5432;Database=office_helpdesk;Username=office_helpdesk;Password=${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+      DemoAccounts__Password: ${DEMO_PASSWORD:?Run scripts/setup.ps1 first}
+      APPLY_MIGRATIONS: "true"
+      SEED_DEMO: "true"
+      # The end-to-end suite starts several demo workspaces from one IP.
+      DemoRateLimit__PermitLimit: "1000"
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health HTTP/1.0\r\n\r\n' >&3; head -n1 <&3 | grep -q 200"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 20
+    restart: unless-stopped
