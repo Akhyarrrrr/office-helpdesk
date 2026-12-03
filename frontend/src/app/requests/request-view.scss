@@ -1,0 +1,242 @@
+:host {
+  display: block;
+}
+.back {
+  font-size: 14px;
+}
+.head {
+  margin: 12px 0 28px;
+  h1 {
+    font-size: 40px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+}
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: var(--r-lg);
+  margin-bottom: 20px;
+  &.green {
+    background: var(--green-tint);
+    .ico {
+      background: var(--green-fill);
+    }
+  }
+  &.orange {
+    background: var(--orange-tint);
+    .ico {
+      background: var(--orange-fill);
+    }
+  }
+  .ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex: none;
+    app-icon {
+      stroke-width: 2.2;
+    }
+  }
+  h3 {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  p {
+    color: var(--ink-2);
+    font-size: 14px;
+    margin-top: 2px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .row {
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+    flex: none;
+  }
+}
+.btn.white {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.reopen {
+  display: grid;
+  gap: 10px;
+  margin: -6px 0 20px;
+  label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font: inherit;
+    resize: vertical;
+    &:focus {
+      outline: none;
+      box-shadow: inset 0 0 0 2px var(--blue);
+    }
+  }
+  .row {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+}
+.rv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+.composer {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--line);
+  input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    min-width: 0;
+    &::placeholder {
+      color: var(--muted);
+    }
+    &:focus {
+      outline: none;
+    }
+  }
+  &:focus-within {
+    box-shadow: inset 0 0 0 2px var(--blue);
+  }
+}
+.send {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--blue);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+.closed-note {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.side h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.vstep {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li {
+    position: relative;
+    padding: 0 0 22px 34px;
+    font-size: 14px;
+    color: var(--muted);
+    &::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--line);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      top: 20px;
+      bottom: 0;
+      width: 2px;
+      background: var(--hair);
+    }
+    &:last-child::after {
+      display: none;
+    }
+    &.done::before,
+    &.done::after {
+      background: var(--blue);
+    }
+    &.now::before {
+      left: 4px;
+      top: 2px;
+      width: 18px;
+      height: 18px;
+      background: var(--blue);
+      box-shadow: 0 0 0 4px var(--blue-tint);
+    }
+    &.now.green::before {
+      background: var(--green-fill);
+      box-shadow: 0 0 0 4px var(--green-tint);
+    }
+    &.now.orange::before {
+      background: var(--orange-fill);
+      box-shadow: 0 0 0 4px var(--orange-tint);
+    }
+  }
+  b {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 15px;
+    &.dim {
+      color: var(--muted);
+      font-weight: 500;
+    }
+  }
+}
+@media (max-width: 1000px) {
+  .rv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .head h1 {
+    font-size: 30px;
+  }
+  .banner {
+    flex-wrap: wrap;
+    .row {
+      margin-left: 0;
+      width: 100%;
+      flex-wrap: wrap;
+      .btn {
+        flex: 1;
+      }
+    }
+  }
+}

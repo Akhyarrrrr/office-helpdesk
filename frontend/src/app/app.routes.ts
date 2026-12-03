@@ -1,32 +1,53 @@
 import { Routes } from '@angular/router';
-import { accountGuard, employeeGuard, signedOutGuard } from './auth/auth.guards';
+import { employeeGuard, signedOutGuard, technicianGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'tickets' },
   {
-    path: 'tickets',
-    canActivate: [accountGuard],
-    loadComponent: () => import('./tickets/ticket-list').then((m) => m.TicketList),
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./landing/landing').then((m) => m.Landing),
   },
   {
-    path: 'tickets/new',
+    path: 'requests',
+    title: 'My requests',
     canActivate: [employeeGuard],
-    loadComponent: () => import('./tickets/new-ticket').then((m) => m.NewTicket),
+    loadComponent: () => import('./requests/my-requests').then((m) => m.MyRequests),
+  },
+  {
+    path: 'requests/new',
+    title: 'Report a problem',
+    canActivate: [employeeGuard],
+    loadComponent: () => import('./requests/report-problem').then((m) => m.ReportProblem),
+  },
+  {
+    path: 'requests/:id',
+    title: 'Request',
+    canActivate: [employeeGuard],
+    loadComponent: () => import('./requests/request-view').then((m) => m.RequestView),
+  },
+  {
+    path: 'board',
+    title: 'Board',
+    canActivate: [technicianGuard],
+    loadComponent: () => import('./board/board').then((m) => m.Board),
   },
   {
     path: 'tickets/:id',
-    canActivate: [accountGuard],
-    loadComponent: () => import('./tickets/ticket-detail').then((m) => m.TicketDetail),
+    title: 'Ticket',
+    canActivate: [technicianGuard],
+    loadComponent: () => import('./board/ticket-workspace').then((m) => m.TicketWorkspace),
+  },
+  {
+    path: 'insights',
+    title: 'Insights',
+    canActivate: [technicianGuard],
+    loadComponent: () => import('./insights/insights').then((m) => m.Insights),
   },
   {
     path: 'login',
+    title: 'Sign in',
     canActivate: [signedOutGuard],
-    loadComponent: () => import('./auth/login').then((module) => module.Login),
+    loadComponent: () => import('./auth/login').then((m) => m.Login),
   },
-  {
-    path: 'account',
-    canActivate: [accountGuard],
-    loadComponent: () => import('./auth/account').then((module) => module.Account),
-  },
-  { path: '**', redirectTo: 'tickets' },
+  { path: '**', redirectTo: '' },
 ];

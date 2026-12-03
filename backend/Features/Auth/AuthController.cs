@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OfficeHelpdesk.Api.Data;
 
 namespace OfficeHelpdesk.Api.Features.Auth;
 
@@ -11,33 +13,10 @@ namespace OfficeHelpdesk.Api.Features.Auth;
 public sealed class AuthController(
     IAntiforgery antiforgery,
     IWebHostEnvironment environment,
-    IConfiguration configuration,
+    HelpdeskDbContext database,
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn) : ControllerBase
 {
-    [AllowAnonymous]
-    [HttpGet("demo-access")]
-    public async Task<ActionResult<DemoAccess>> GetDemoAccess()
-    {
-        if (!configuration.GetValue<bool>("DemoAccounts:ExposeCredentials"))
-            return NoContent();
-
-        var password = configuration["DemoAccounts:Password"];
-        if (string.IsNullOrWhiteSpace(password))
-            return Problem(statusCode: 503, title: "Demo access is unavailable.");
-
-        var accounts = new List<DemoAccount>();
-        foreach (var account in DemoSeeder.Accounts)
-        {
-            var user = await users.FindByEmailAsync(account.Email);
-            if (user is not null && await users.CheckPasswordAsync(user, password)
-                && await users.IsInRoleAsync(user, account.Role))
-                accounts.Add(account with { Name = user.DisplayName });
-        }
-
-        return accounts.Count == 0 ? NoContent() : Ok(new DemoAccess(password, accounts));
-    }
-
     [AllowAnonymous]
     [HttpGet("csrf")]
     public IActionResult Csrf()
@@ -84,11 +63,17 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    private async Task<SessionUser> ToSessionAsync(AppUser user)
-    {
-        var roles = await users.GetRolesAsync(user);
-        return new SessionUser(user.Id, user.DisplayName, user.Email!, roles.Single());
-    }
+    private Task<SessionUser> ToSessionAsync(AppUser user) => SessionUser.ForAsync(users, database, user);
 }
 
-public sealed record SessionUser(string Id, string DisplayName, string Email, string Role);
+public sealed record WorkspaceInfo(Guid Id, string Name, bool IsDemo);
+
+public sealed record SessionUser(string Id, string DisplayName, string Email, string Role, string JobTitle, WorkspaceInfo Workspace)
+{
+    public static async Task<SessionUser> ForAsync(UserManager<AppUser> users, HelpdeskDbContext database, AppUser user)
+    {
+        var roles = await users.GetRolesAsync(user);
+        var workspace = await database.Workspaces.SingleAsync(item => item.Id == user.WorkspaceId);
+        return new(user.Id, user.DisplayName, user.Email!, roles.Single(), user.JobTitle, new(workspace.Id, workspace.Name, workspace.IsDemo));
+    }
+}

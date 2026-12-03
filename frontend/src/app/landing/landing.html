@@ -1,0 +1,119 @@
+<section class="hero" aria-labelledby="hero-h">
+  <h1 id="hero-h">Broken. Reported.<br />Fixed. Confirmed.</h1>
+  <p class="pitch">
+    A helpdesk for a 20-person office. Play both sides of one problem in about two minutes.
+  </p>
+
+  @if (expired) {
+    <p class="notice" role="status">Your demo session ended. Start a new one below.</p>
+  }
+
+  <div class="ctas" [attr.aria-busy]="busy() !== null">
+    @if (auth.user(); as user) {
+      <button class="btn lg primary" (click)="continue()">
+        Continue as {{ user.displayName }}
+      </button>
+      <button class="btn lg secondary" [disabled]="busy() !== null" (click)="start('Employee')">
+        @if (busy() === 'Employee') {
+          <mat-spinner diameter="20" /> Creating your workspace
+        } @else {
+          Start a new demo
+        }
+      </button>
+    } @else {
+      <button class="btn lg primary" [disabled]="busy() !== null" (click)="start('Employee')">
+        @if (busy() === 'Employee') {
+          <mat-spinner diameter="20" /> Creating your workspace
+        } @else {
+          Start as Employee
+        }
+      </button>
+      <button class="btn lg secondary" [disabled]="busy() !== null" (click)="start('Technician')">
+        @if (busy() === 'Technician') {
+          <mat-spinner diameter="20" /> Creating your workspace
+        } @else {
+          Start as Technician
+        }
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <p class="small">
+    Your own private workspace with sample data. No sign-up. Clears itself after 24 hours.
+  </p>
+</section>
+
+<div class="tiles">
+  <article class="tile">
+    <span class="who-tag"><app-avatar name="Maya Chen" size="s" />As Maya, in Marketing</span>
+    <h2>Report it in three taps.</h2>
+    <p>Pick what's wrong. Try a quick fix first.</p>
+    <div class="mini" aria-hidden="true">
+      <div class="mini-grid">
+        <div class="mini-cat"><app-icon name="laptop" />Hardware</div>
+        <div class="mini-cat"><app-icon name="app" />Software</div>
+        <div class="mini-cat"><app-icon name="key" />Access</div>
+        <div class="mini-cat on"><app-icon name="wifi" />Wi-Fi</div>
+        <div class="mini-cat"><app-icon name="print" />Printer</div>
+        <div class="mini-cat"><app-icon name="more" />Other</div>
+      </div>
+    </div>
+  </article>
+
+  <article class="tile dark">
+    <span class="who-tag"><app-avatar name="Arif Rahman" size="s" />As Arif, in IT</span>
+    <h2>Fix it before the clock runs out.</h2>
+    <p>Claim, reply, resolve. Every ticket keeps time.</p>
+    <div class="mini" aria-hidden="true">
+      <div class="mini-col">
+        <div class="mini-card glow">
+          <div class="row">
+            <span class="ref">HD-0013</span><span class="chip dk-orange">52m left</span>
+          </div>
+          VPN drops every 10 minutes
+        </div>
+        <div class="mini-card">
+          <div class="row">
+            <span class="ref">HD-0007</span><span class="chip dk-red">40m over</span>
+          </div>
+          Projector shows "No signal"
+        </div>
+        <div class="mini-card">
+          <div class="row">
+            <span class="ref">HD-0010</span><span class="chip dk-green">On track</span>
+          </div>
+          Excel crashes on budget file
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="tile">
+    <span class="who-tag"><app-avatar name="Maya Chen" size="s" />Back as Maya</span>
+    <h2>Say it's fixed. Or not.</h2>
+    <p>The loop closes only when you say so.</p>
+    <div class="mini" aria-hidden="true">
+      <ol class="track">
+        <li class="done"></li>
+        <li class="done"></li>
+        <li class="done"></li>
+        <li class="fixed-now"></li>
+        <li></li>
+      </ol>
+      <p class="mini-ask">
+        Arif marked this fixed<small>Can you open the Q4 Budgets folder now?</small>
+      </p>
+      <div class="mini-yn">
+        <span class="yes">Yes, it's fixed</span><span class="no">Still broken</span>
+      </div>
+    </div>
+  </article>
+</div>
+
+<footer class="landing-foot">
+  <span>A portfolio project</span>
+  <a routerLink="/login">Sign in</a>
+</footer>

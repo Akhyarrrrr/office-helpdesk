@@ -8,5 +8,11 @@
 **/dist
 **/bin
 **/obj
+**/TestResults
+tests
 .impeccable
 **/.vscode
+**/e2e
+**/playwright-report
+**/test-results
+**/playwright.config.ts

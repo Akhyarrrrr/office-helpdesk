@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using OfficeHelpdesk.Api.Data;
+using OfficeHelpdesk.Api.Features.Workspaces;
 
 namespace OfficeHelpdesk.Api.Features.Auth;
 
@@ -41,6 +42,7 @@ public static class DemoSeeder
                 UserName = account.Email,
                 Email = account.Email,
                 DisplayName = account.Name,
+                WorkspaceId = Workspace.SampleOfficeId,
                 EmailConfirmed = true
             };
             EnsureSuccess(await users.CreateAsync(user, password));
@@ -57,4 +59,3 @@ public static class DemoSeeder
 }
 
 public sealed record DemoAccount(string Name, string Email, string Role);
-public sealed record DemoAccess(string Password, IReadOnlyList<DemoAccount> Accounts);

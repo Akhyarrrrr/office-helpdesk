@@ -3,6 +3,9 @@
 **/node_modules/
 **/dist/
 **/.angular/
+**/TestResults/
+playwright-report/
+test-results/
 .data/
 .local/
 .env
@@ -19,3 +22,4 @@
 *.log
 .DS_Store
 Thumbs.db
+.playwright-mcp/
