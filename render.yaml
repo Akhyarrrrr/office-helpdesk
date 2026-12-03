@@ -3,6 +3,7 @@ services:
     name: office-helpdesk
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeployTrigger: off
@@ -17,5 +18,6 @@ services:
         value: 'true'
       - key: ConnectionStrings__Helpdesk
         sync: false
+      # Password for the hidden Sample Office sign-in; visitors use passwordless demo workspaces.
       - key: DemoAccounts__Password
-        sync: false
+        generateValue: true
