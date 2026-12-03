@@ -20,7 +20,7 @@ public sealed class TicketWorkflowTests
     private static Ticket InProgress()
     {
         var ticket = NewTicket();
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Claim(ticket, Tech1, T0));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Claim(ticket, Tech1));
         return ticket;
     }
 
@@ -73,7 +73,7 @@ public sealed class TicketWorkflowTests
     public void Claim_assigns_a_new_unassigned_ticket_to_the_technician()
     {
         var ticket = NewTicket();
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Claim(ticket, Tech1, T0));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Claim(ticket, Tech1));
         Assert.Equal(TicketStatus.InProgress, ticket.Status);
         Assert.Equal(Tech1.UserId, ticket.AssignedToId);
     }
@@ -81,21 +81,21 @@ public sealed class TicketWorkflowTests
     [Fact]
     public void Claim_rejects_employees_and_tickets_that_are_not_new_or_are_already_assigned()
     {
-        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Claim(NewTicket(), Reporter, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Claim(InProgress(), Tech2, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Claim(Closed(), Tech2, T0));
+        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Claim(NewTicket(), Reporter));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Claim(InProgress(), Tech2));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Claim(Closed(), Tech2));
     }
 
     [Fact]
     public void Assign_moves_new_to_in_progress_and_keeps_waiting()
     {
         var fresh = NewTicket();
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Assign(fresh, Tech1, Tech2.UserId, T0));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Assign(fresh, Tech1, Tech2.UserId));
         Assert.Equal(TicketStatus.InProgress, fresh.Status);
         Assert.Equal(Tech2.UserId, fresh.AssignedToId);
 
         var waiting = Waiting(T0.AddHours(1));
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Assign(waiting, Tech2, Tech2.UserId, T0.AddHours(2)));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Assign(waiting, Tech2, Tech2.UserId));
         Assert.Equal(TicketStatus.WaitingOnEmployee, waiting.Status);
         Assert.Equal(Tech2.UserId, waiting.AssignedToId);
     }
@@ -103,9 +103,9 @@ public sealed class TicketWorkflowTests
     [Fact]
     public void Assign_rejects_employees_and_resolved_or_closed_tickets()
     {
-        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Assign(NewTicket(), Reporter, Tech1.UserId, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Assign(Resolved(T0), Tech1, Tech2.UserId, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Assign(Closed(), Tech1, Tech2.UserId, T0));
+        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Assign(NewTicket(), Reporter, Tech1.UserId));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Assign(Resolved(T0), Tech1, Tech2.UserId));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Assign(Closed(), Tech1, Tech2.UserId));
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public sealed class TicketWorkflowTests
     {
         var ticket = NewTicket();
         var due = ticket.DueAt;
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, null, TicketCategory.Network, T0));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, null, TicketCategory.Network));
         Assert.Equal(TicketCategory.Network, ticket.Category);
         Assert.Equal(due, ticket.DueAt);
     }
@@ -147,7 +147,7 @@ public sealed class TicketWorkflowTests
         Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Reply(ticket, Reporter, false, T0.AddHours(2)));
         Assert.Equal(TimeSpan.FromHours(1).Ticks, ticket.TotalPausedTicks);
 
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, TicketPriority.High, null, T0.AddHours(3)));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, TicketPriority.High, null));
 
         Assert.Equal(TicketPriority.High, ticket.Priority);
         Assert.Equal(T0.AddHours(4 + 1), ticket.DueAt);
@@ -156,10 +156,10 @@ public sealed class TicketWorkflowTests
     [Fact]
     public void Triage_rejects_empty_input_employees_and_finished_tickets()
     {
-        Assert.Equal(WorkflowOutcome.InvalidInput, TicketWorkflow.Triage(NewTicket(), Tech1, null, null, T0));
-        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Triage(NewTicket(), Reporter, TicketPriority.High, null, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Triage(Resolved(T0), Tech1, TicketPriority.High, null, T0));
-        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Triage(Closed(), Tech1, null, TicketCategory.Other, T0));
+        Assert.Equal(WorkflowOutcome.InvalidInput, TicketWorkflow.Triage(NewTicket(), Tech1, null, null));
+        Assert.Equal(WorkflowOutcome.Forbidden, TicketWorkflow.Triage(NewTicket(), Reporter, TicketPriority.High, null));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Triage(Resolved(T0), Tech1, TicketPriority.High, null));
+        Assert.Equal(WorkflowOutcome.InvalidState, TicketWorkflow.Triage(Closed(), Tech1, null, TicketCategory.Other));
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public sealed class TicketWorkflowTests
         Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Reopen(ticket, Reporter, T0.AddHours(30)));
         Assert.Equal(0, ticket.TotalPausedTicks);
 
-        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, TicketPriority.High, null, T0.AddHours(31)));
+        Assert.Equal(WorkflowOutcome.Ok, TicketWorkflow.Triage(ticket, Tech1, TicketPriority.High, null));
 
         Assert.Equal(T0.AddHours(30 + 4), ticket.DueAt);
     }

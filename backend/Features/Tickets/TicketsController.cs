@@ -134,7 +134,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var ticket = await Load(id, cancellationToken);
         if (ticket is null) return NotFound();
         var now = Now;
-        if (Reject(ticket, request.Version, TicketWorkflow.Claim(ticket, Me, now)) is { } rejected) return rejected;
+        if (Reject(ticket, request.Version, TicketWorkflow.Claim(ticket, Me)) is { } rejected) return rejected;
         ticket.AssignedTo = await CurrentUser(cancellationToken);
         return await Save(ticket, now, cancellationToken, (TicketAction.Claimed, null));
     }
@@ -148,7 +148,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var assignee = await TechniciansIn(ticket.WorkspaceId).SingleOrDefaultAsync(user => user.Id == request.AssigneeId, cancellationToken);
         if (assignee is null) return Problem(statusCode: 400, title: "The assignee must be a technician in this workspace.");
         var now = Now;
-        if (Reject(ticket, request.Version, TicketWorkflow.Assign(ticket, Me, assignee.Id, now)) is { } rejected) return rejected;
+        if (Reject(ticket, request.Version, TicketWorkflow.Assign(ticket, Me, assignee.Id)) is { } rejected) return rejected;
         ticket.AssignedTo = assignee;
         Notify(ticket, NotificationKind.Assigned, assignee.Id, now);
         return await Save(ticket, now, cancellationToken, (TicketAction.Assigned, assignee.DisplayName));
@@ -173,7 +173,7 @@ public sealed class TicketsController(HelpdeskDbContext database, TimeProvider t
         var ticket = await Load(id, cancellationToken);
         if (ticket is null) return NotFound();
         var (priority, category, now) = (ticket.Priority, ticket.Category, Now);
-        if (Reject(ticket, request.Version, TicketWorkflow.Triage(ticket, Me, request.Priority, request.Category, now)) is { } rejected) return rejected;
+        if (Reject(ticket, request.Version, TicketWorkflow.Triage(ticket, Me, request.Priority, request.Category)) is { } rejected) return rejected;
         var activities = new List<(TicketAction, string?)>();
         if (ticket.Priority != priority) activities.Add((TicketAction.PriorityChanged, $"{priority} → {ticket.Priority}"));
         if (ticket.Category != category) activities.Add((TicketAction.CategoryChanged, $"{category} → {ticket.Category}"));

@@ -17,14 +17,6 @@ function roleGuard(role: Role): CanActivateFn {
 export const employeeGuard = roleGuard('Employee');
 export const technicianGuard = roleGuard('Technician');
 
-/** Any signed-in role (shared pages). */
-export const accountGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  await auth.initialize();
-  return auth.user() ? true : router.parseUrl('/');
-};
-
 export const signedOutGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);

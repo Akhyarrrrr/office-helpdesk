@@ -37,7 +37,7 @@ public static class TicketWorkflow
         ticket.DueAt = now + Target(ticket.Priority);
     }
 
-    public static WorkflowOutcome Claim(Ticket ticket, Actor actor, DateTime now)
+    public static WorkflowOutcome Claim(Ticket ticket, Actor actor)
     {
         if (!actor.IsTechnician) return WorkflowOutcome.Forbidden;
         if (ticket.Status != TicketStatus.New || ticket.AssignedToId is not null) return WorkflowOutcome.InvalidState;
@@ -46,7 +46,7 @@ public static class TicketWorkflow
         return WorkflowOutcome.Ok;
     }
 
-    public static WorkflowOutcome Assign(Ticket ticket, Actor actor, string technicianId, DateTime now)
+    public static WorkflowOutcome Assign(Ticket ticket, Actor actor, string technicianId)
     {
         if (!actor.IsTechnician) return WorkflowOutcome.Forbidden;
         if (ticket.Status is not (TicketStatus.New or TicketStatus.InProgress or TicketStatus.WaitingOnEmployee))
@@ -67,7 +67,7 @@ public static class TicketWorkflow
         return WorkflowOutcome.Ok;
     }
 
-    public static WorkflowOutcome Triage(Ticket ticket, Actor actor, TicketPriority? priority, TicketCategory? category, DateTime now)
+    public static WorkflowOutcome Triage(Ticket ticket, Actor actor, TicketPriority? priority, TicketCategory? category)
     {
         if (!actor.IsTechnician) return WorkflowOutcome.Forbidden;
         if (ticket.Status is TicketStatus.Resolved or TicketStatus.Closed) return WorkflowOutcome.InvalidState;

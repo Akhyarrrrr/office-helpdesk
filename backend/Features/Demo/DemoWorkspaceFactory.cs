@@ -161,7 +161,7 @@ public sealed class DemoWorkspaceFactory(HelpdeskDbContext database, UserManager
         }
 
         private void Claim(Ticket ticket, AppUser technician, TimeSpan age) =>
-            Step(ticket, TicketWorkflow.Claim(ticket, new(technician.Id, true), now - age), technician.Id, TicketAction.Claimed, age, null);
+            Step(ticket, TicketWorkflow.Claim(ticket, new(technician.Id, true)), technician.Id, TicketAction.Claimed, age, null);
 
         private void RequestInfo(Ticket ticket, AppUser technician, string body, TimeSpan age)
         {

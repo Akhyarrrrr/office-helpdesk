@@ -42,6 +42,9 @@ import { Header } from './shell/header';
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  // Instantiated here so the hub follows the session for the whole app.
-  private readonly live = inject(LiveService);
+
+  constructor() {
+    // Instantiated here so the hub follows the session for the whole app.
+    inject(LiveService);
+  }
 }

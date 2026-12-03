@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { accountGuard, employeeGuard, signedOutGuard, technicianGuard } from './auth/auth.guards';
+import { employeeGuard, signedOutGuard, technicianGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
   {
