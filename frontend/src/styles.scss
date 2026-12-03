@@ -87,6 +87,11 @@ html {
       container-shape-radius: 980px,
     )
   );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 28px,
+    )
+  );
   @include mat.menu-overrides(
     (
       container-shape: 18px,
@@ -411,5 +416,29 @@ a:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+// Loading placeholders.
+.skeleton {
+  background: linear-gradient(90deg, var(--hair) 25%, #f2f2f5 50%, var(--hair) 75%);
+  background-size: 200% 100%;
+  border-radius: var(--r-lg);
+  &.tall {
+    height: 150px;
+    margin-bottom: 14px;
+  }
+  &.block {
+    height: 320px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: shimmer 1.4s linear infinite;
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
   }
 }

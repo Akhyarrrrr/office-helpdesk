@@ -1,0 +1,237 @@
+:host {
+  display: block;
+}
+.back {
+  font-size: 14px;
+}
+.gap {
+  height: 12px;
+}
+.ws {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+.ws-title {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 8px 0 4px;
+  overflow-wrap: anywhere;
+}
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+.reply-box {
+  margin-top: 24px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 12px;
+  &.internal {
+    background: #fffcee;
+    box-shadow: inset 0 0 0 1px #e9d47a;
+  }
+  &:focus-within {
+    box-shadow: inset 0 0 0 2px var(--blue);
+  }
+  textarea {
+    width: 100%;
+    min-height: 76px;
+    border: 0;
+    background: transparent;
+    resize: vertical;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    padding: 12px 6px 4px;
+    &:focus {
+      outline: none;
+    }
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .left {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hint {
+    font-size: 12px;
+    color: #6b5600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    app-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+}
+.closed-note {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sla {
+  padding: 20px 22px;
+  border-radius: var(--r-md);
+  margin-bottom: 14px;
+  background: var(--bg-2);
+  .chip.white {
+    background: #fff;
+    margin-bottom: 8px;
+  }
+  .v {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  .d {
+    font-size: 13px;
+    color: var(--ink-2);
+    margin-top: 4px;
+  }
+  .bar {
+    height: 6px;
+    border-radius: 3px;
+    margin-top: 14px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.1);
+    span {
+      display: block;
+      height: 100%;
+      background: currentColor;
+    }
+  }
+  &.red {
+    background: var(--red-tint);
+    color: var(--red);
+    .chip {
+      color: var(--red);
+    }
+  }
+  &.orange {
+    background: var(--orange-tint);
+    color: var(--orange);
+    .chip {
+      color: var(--orange);
+    }
+  }
+  &.green {
+    background: var(--green-tint);
+    color: var(--green);
+    .chip {
+      color: var(--green);
+    }
+  }
+  &.purple {
+    background: var(--purple-tint);
+    color: var(--purple);
+    .chip {
+      color: var(--purple);
+    }
+  }
+  .d {
+    color: var(--ink-2);
+  }
+}
+.props {
+  display: grid;
+  margin: 0;
+}
+.prop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--hair);
+  font-size: 14px;
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  &:last-child {
+    padding-bottom: 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    min-width: 0;
+  }
+}
+.sel {
+  min-width: 120px;
+  max-width: 200px;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 8px;
+  &:hover:not(.mat-mdc-select-disabled) {
+    background: rgba(0, 0, 0, 0.05);
+  }
+}
+.target {
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+.hist-card {
+  margin-top: 14px;
+  h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+}
+.hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    color: var(--ink-2);
+  }
+  time {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+}
+@media (max-width: 1000px) {
+  .ws {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ws-title {
+    font-size: 26px;
+  }
+}

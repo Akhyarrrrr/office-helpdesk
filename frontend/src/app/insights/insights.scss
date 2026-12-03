@@ -1,0 +1,139 @@
+:host {
+  display: block;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 8px 0 56px;
+}
+.stat {
+  padding: 0 28px;
+  border-left: 1px solid var(--hair);
+  &:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .v {
+    font-size: 84px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    font-variant-numeric: tabular-nums;
+    small {
+      font-size: 36px;
+      letter-spacing: -0.03em;
+      margin-left: 4px;
+    }
+    .none {
+      font-size: 44px;
+      letter-spacing: -0.03em;
+    }
+  }
+  .k {
+    margin-top: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .d {
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  &.warn .v {
+    color: var(--orange);
+  }
+  &.red .v {
+    color: var(--red);
+  }
+}
+.ins {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+  h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+}
+.gray-card {
+  background: var(--bg-2);
+}
+.bars {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  li {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .t {
+    height: 28px;
+    border-radius: 8px;
+    background: #fff;
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--blue);
+    }
+  }
+  li:not(:first-child) .t span {
+    background: #7ab2f0;
+  }
+  .n {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.defl {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--ink);
+  color: #f5f5f7;
+  .sub {
+    color: #a1a1a6;
+  }
+  .big {
+    color: #fff;
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: -0.06em;
+    line-height: 1;
+    margin-top: 24px;
+  }
+}
+@media (max-width: 1000px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+  .stat {
+    border-left: 0;
+    padding: 0;
+  }
+  .ins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .stat .v {
+    font-size: 56px;
+  }
+  .bars li {
+    grid-template-columns: 110px minmax(0, 1fr) 28px;
+  }
+}
