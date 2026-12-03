@@ -4,8 +4,6 @@
 
 A small-office IT helpdesk where you play both sides of one problem: report it as an employee, fix it as a technician, then confirm it as the employee. Built with ASP.NET Core 10, EF Core 10, PostgreSQL 17, and Angular 22.
 
-**Live demo: coming soon**
-
 ![The technician board](.github/assets/screenshots/board.png)
 
 ![Report, fix, confirm: the full loop](.github/assets/demo.gif)
@@ -145,16 +143,6 @@ npm start
 ```
 
 Open http://localhost:4200.
-
-## Deploy
-
-The public demo runs as one container on the Render free plan, with a Neon free PostgreSQL database. `render.yaml` describes the service.
-
-1. Create a Neon project, then copy its direct (non-pooled) connection string in the .NET format (`Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`).
-2. In Render, create a Blueprint from this repository and paste that string into `ConnectionStrings__Helpdesk`.
-3. Deploy. The container applies migrations and seeds the sample accounts on start.
-
-The free service sleeps after 15 minutes without traffic, so the first visit after a quiet period can take about a minute.
 
 ## About the data
 
