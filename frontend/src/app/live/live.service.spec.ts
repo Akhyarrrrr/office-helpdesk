@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HubConnection } from '@microsoft/signalr';
+import type { HubConnection } from '@microsoft/signalr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionUser } from '../api/api.models';
 import { AuthService } from '../auth/auth.service';
@@ -35,7 +35,7 @@ describe('LiveService', () => {
           useValue: () => {
             const hub = fakeHub();
             hubs.push(hub);
-            return hub as unknown as HubConnection;
+            return Promise.resolve(hub as unknown as HubConnection);
           },
         },
       ],
@@ -76,5 +76,28 @@ describe('LiveService', () => {
     await flush();
     expect(hubs[1].stop).toHaveBeenCalled();
     expect(hubs).toHaveLength(2);
+  });
+
+  it('drops a hub that finished loading after the person signed out', async () => {
+    let release!: () => void;
+    const loaded = new Promise<void>((resolve) => (release = resolve));
+    const hub = fakeHub();
+    TestBed.overrideProvider(HUB_FACTORY, {
+      useValue: async () => {
+        await loaded;
+        return hub as unknown as HubConnection;
+      },
+    });
+    TestBed.inject(LiveService);
+    user.set(person('maya'));
+    TestBed.tick();
+    await flush();
+    user.set(null);
+    TestBed.tick();
+    await flush();
+
+    release();
+    await flush();
+    expect(hub.start).not.toHaveBeenCalled();
   });
 });

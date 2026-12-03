@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -93,7 +101,7 @@ type Step = 1 | 2 | 3;
               }
             </div>
           </div>
-          <div class="card" aria-live="polite">
+          <div #fixesCard class="card" aria-live="polite">
             @if (step() === 1) {
               <h2>Try these first</h2>
               <p class="lead">Pick a category and we'll show quick fixes that often solve it.</p>
@@ -210,6 +218,7 @@ export class ReportProblem {
   protected readonly stepLabels = ["What's wrong", 'Quick fixes', 'Details'];
 
   protected readonly step = signal<Step>(1);
+  private readonly fixesCard = viewChild<ElementRef<HTMLElement>>('fixesCard');
   protected readonly category = signal<TicketCategory | null>(null);
   protected readonly fixes = signal<QuickFix[]>([]);
   protected readonly selectedKey = signal('');
@@ -233,6 +242,14 @@ export class ReportProblem {
     return categoryLabels[key];
   }
 
+  /** In the one-column layout the quick fixes sit below the fold, so bring them up. */
+  private revealFixes(): void {
+    const card = this.fixesCard()?.nativeElement;
+    if (!card?.scrollIntoView || !window.matchMedia?.('(max-width: 1000px)').matches) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }
+
   protected async pick(category: TicketCategory): Promise<void> {
     this.category.set(category);
     this.failure.set(null);
@@ -245,6 +262,7 @@ export class ReportProblem {
       this.fixes.set(fixes);
       this.selectedKey.set(fixes[0]?.key ?? '');
       if (!fixes.length) this.step.set(3);
+      else this.revealFixes();
     } catch {
       // Quick fixes are optional, so a failure should not block reporting.
       this.fixes.set([]);

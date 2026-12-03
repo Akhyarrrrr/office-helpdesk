@@ -9,7 +9,7 @@
       @if (u.role === 'Employee') {
         <a routerLink="/requests" routerLinkActive ariaCurrentWhenActive="page">My requests</a>
       } @else {
-        <a routerLink="/board" routerLinkActive ariaCurrentWhenActive="page">Board</a>
+        <a routerLink="/board" [attr.aria-current]="onBoard() ? 'page' : null">Board</a>
         <a routerLink="/insights" routerLinkActive ariaCurrentWhenActive="page">Insights</a>
       }
     </nav>
@@ -17,9 +17,14 @@
     <div class="hdr-r">
       @if (showTour()) {
         <button
+          type="button"
           class="tour-btn"
-          [matMenuTriggerFor]="tourMenu"
+          cdkOverlayOrigin
+          #tourOrigin="cdkOverlayOrigin"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="pop() === 'tour'"
           [attr.aria-label]="'Guided tour, ' + tour.doneCount() + ' of 4 done'"
+          (click)="toggle('tour')"
         >
           <svg class="ring" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="8" fill="none" stroke="#e8e8ed" stroke-width="2.5" />
@@ -39,18 +44,23 @@
         </button>
       }
 
-      <button class="ibtn" [matMenuTriggerFor]="bellMenu" [attr.aria-label]="bellLabel()">
+      <button
+        type="button"
+        class="ibtn"
+        cdkOverlayOrigin
+        #bellOrigin="cdkOverlayOrigin"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="pop() === 'bell'"
+        [attr.aria-label]="bellLabel()"
+        (click)="toggle('bell')"
+      >
         <app-icon name="bell" />
         @if (notifications.unreadCount() > 0) {
           <span class="badge" aria-hidden="true">{{ notifications.unreadCount() }}</span>
         }
       </button>
 
-      <button
-        class="who"
-        [matMenuTriggerFor]="whoMenu"
-        [attr.aria-label]="'Viewing as ' + u.displayName + ', ' + u.role + '. Switch person'"
-      >
+      <button type="button" class="who" [matMenuTriggerFor]="whoMenu">
         <app-avatar [name]="u.displayName" size="s" />
         <span class="who-text">
           @if (isDemo()) {
@@ -58,10 +68,12 @@
           }
           {{ firstName() }}</span
         >
-        <span class="muted who-role">· {{ u.role }}</span>
+        <span class="who-role"><span aria-hidden="true">· </span>{{ u.role }}</span>
+        <span class="sr">, {{ isDemo() ? 'switch person' : 'account' }}</span>
         <app-icon name="down" />
       </button>
     </div>
+    <p class="sr" role="status">{{ error() }}</p>
   } @else {
     <div class="hdr-r">
       <a class="plain-link" routerLink="/login">Sign in</a>
@@ -69,8 +81,16 @@
   }
 </header>
 
-<mat-menu #tourMenu="matMenu" class="clarity-pop" xPosition="before">
-  <div class="pop-body" role="dialog" aria-label="Guided tour" (click)="stop($event)">
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="tourOrigin()!"
+  [cdkConnectedOverlayOpen]="pop() === 'tour'"
+  [cdkConnectedOverlayPositions]="positions"
+  (overlayOutsideClick)="outside($event, tourOrigin())"
+  (overlayKeydown)="onKey($event)"
+  (detach)="close()"
+>
+  <div class="pop" role="dialog" aria-label="Guided tour" cdkTrapFocus cdkTrapFocusAutoCapture>
     <h4>Try the whole loop</h4>
     <div
       class="tour-prog"
@@ -80,7 +100,7 @@
       aria-valuemax="4"
       [attr.aria-valuenow]="tour.doneCount()"
     >
-      <span [style.width.%]="tour.doneCount() * 25"></span>
+      <span [style.transform]="'scaleX(' + tour.doneCount() / 4 + ')'"></span>
     </div>
     <ol class="tour">
       @for (step of tour.steps; track step.key) {
@@ -108,45 +128,65 @@
       }
     </ol>
     <div class="pop-foot">
-      <button class="link-btn" (click)="tour.dismiss()">Hide tour</button>
+      <button type="button" class="link-btn" (click)="hideTour()">Hide tour</button>
     </div>
   </div>
-</mat-menu>
+</ng-template>
 
-<mat-menu #bellMenu="matMenu" class="clarity-pop" xPosition="before">
-  <div class="pop-body notif" role="dialog" aria-label="Notifications" (click)="stop($event)">
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="bellOrigin()!"
+  [cdkConnectedOverlayOpen]="pop() === 'bell'"
+  [cdkConnectedOverlayPositions]="positions"
+  (overlayOutsideClick)="outside($event, bellOrigin())"
+  (overlayKeydown)="onKey($event)"
+  (detach)="close()"
+>
+  <div
+    class="pop notif"
+    role="dialog"
+    aria-label="Notifications"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
     <div class="pop-head">
       <h4>Notifications</h4>
       @if (notifications.unreadCount() > 0) {
-        <button class="link-btn" (click)="markAllRead($event)">Mark all read</button>
+        <button type="button" class="link-btn" (click)="markAllRead($event)">Mark all read</button>
       }
     </div>
-    @for (item of notifications.items(); track item.id) {
-      <button mat-menu-item class="noti" [class.unread]="!item.read" (click)="open(item)">
-        <app-avatar [name]="item.actorName" />
-        <span class="noti-text">
-          <span class="ref">{{ item.ticketReference }}</span>
-          <span class="noti-line">
-            @if (!item.read) {
-              <span class="sr">Unread. </span>
-            }
-            {{ item.actorName }} {{ text(item) }}</span
-          >
-          <small>{{ item.ticketTitle }} · {{ ago(item.createdAt) }}</small>
-        </span>
-      </button>
-    } @empty {
+    @if (notifications.items().length) {
+      <ul class="noti-list">
+        @for (item of notifications.items(); track item.id) {
+          <li>
+            <button type="button" class="noti" [class.unread]="!item.read" (click)="open(item)">
+              <app-avatar [name]="item.actorName" />
+              <span class="noti-text">
+                <span class="ref">{{ item.ticketReference }}</span>
+                <span class="noti-line">
+                  @if (!item.read) {
+                    <span class="sr">Unread. </span>
+                  }
+                  {{ item.actorName }} {{ text(item) }}</span
+                >
+                <small>{{ item.ticketTitle }} · {{ ago(item.createdAt) }}</small>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
       <p class="empty">You're all caught up.</p>
     }
   </div>
-</mat-menu>
+</ng-template>
 
 <mat-menu #whoMenu="matMenu" class="clarity-pop" xPosition="before">
   @if (isDemo()) {
-    <div class="pop-body" (click)="stop($event)">
-      <h4>Switch person, no password</h4>
+    <div class="pop-body" role="none" (click)="stop($event)">
+      <h4 role="none">Switch person, no password</h4>
       @if (error()) {
-        <p class="menu-error" role="alert">{{ error() }}</p>
+        <p class="menu-error" role="none">{{ error() }}</p>
       }
     </div>
     <p class="opt-group" role="presentation">Employees</p>

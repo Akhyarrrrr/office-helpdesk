@@ -174,6 +174,7 @@ const priorityKeys = Object.keys(priorityLabels) as TicketPriority[];
                       cdkDrag
                       [cdkDragData]="t"
                       [cdkDragDisabled]="!movable(t)"
+                      [cdkDragStartDelay]="dragDelay"
                     >
                       <div class="drag-ghost" *cdkDragPlaceholder></div>
                       <div class="row">
@@ -292,10 +293,12 @@ const priorityKeys = Object.keys(priorityLabels) as TicketPriority[];
               <li>
                 <span class="ref">{{ t.reference }}</span>
                 <a class="title" [routerLink]="['/tickets', t.id]">{{ t.title }}</a>
-                <span class="chip" [class]="statusChip(t).cls">{{ statusChip(t).label }}</span>
-                @if (slaOf(t); as c) {
-                  <span class="chip" [class]="c.cls"><span class="dot"></span>{{ c.label }}</span>
-                }
+                <span class="chips">
+                  <span class="chip" [class]="statusChip(t).cls">{{ statusChip(t).label }}</span>
+                  @if (slaOf(t); as c) {
+                    <span class="chip" [class]="c.cls"><span class="dot"></span>{{ c.label }}</span>
+                  }
+                </span>
                 <app-prio [priority]="t.priority" />
                 <span class="who">
                   @if (t.assignedTo; as a) {
@@ -340,6 +343,8 @@ export class Board implements OnDestroy {
   private readonly dialog = inject(MatDialog);
 
   protected readonly columns = columns;
+  /** A short hold before a touch drag, so a phone can still scroll past the cards. */
+  protected readonly dragDelay = { touch: 250, mouse: 0 };
   protected readonly statuses = statuses;
   protected readonly categoryKeys = categoryKeys;
   protected readonly priorityKeys = priorityKeys;

@@ -85,6 +85,9 @@ h2 {
   transition: background 0.2s var(--ease);
   &:hover {
     background: #ececf0;
+    small {
+      color: var(--ink-2);
+    }
   }
   app-icon {
     width: 30px;
@@ -269,4 +272,9 @@ h2 {
       display: none;
     }
   }
+}
+
+// Clears the sticky header when the quick fixes scroll into view.
+.card {
+  scroll-margin-top: 68px;
 }

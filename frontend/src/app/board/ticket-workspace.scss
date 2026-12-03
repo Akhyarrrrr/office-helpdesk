@@ -182,15 +182,23 @@
   }
 }
 .sel {
-  min-width: 120px;
-  max-width: 200px;
-  font-size: 14px;
-  font-weight: 500;
+  width: 190px;
   padding: 4px 8px;
   border-radius: 8px;
+  --mat-select-trigger-text-size: 14px;
+  --mat-select-trigger-text-weight: 500;
+  --mat-select-trigger-text-tracking: -0.01em;
+  --mat-select-trigger-text-line-height: 20px;
+  ::ng-deep .mat-mdc-select-value {
+    text-align: right;
+    padding-right: 6px;
+  }
   &:hover:not(.mat-mdc-select-disabled) {
     background: rgba(0, 0, 0, 0.05);
   }
+}
+.prop:has(.target) .sel {
+  width: 120px;
 }
 .target {
   white-space: nowrap;

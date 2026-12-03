@@ -42,6 +42,12 @@ import { TicketTracker } from '../ui/tracker';
           <a class="btn primary" routerLink="/requests/new">Report a problem</a>
         </div>
       } @else {
+        @if (!open().length) {
+          <div class="card empty">
+            <h2>All fixed</h2>
+            <p>Nothing is open right now. If something else breaks, report it here.</p>
+          </div>
+        }
         @for (t of open(); track t.id) {
           <article class="card req" [class.needs]="t.status === 'WaitingOnEmployee'">
             <div>

@@ -87,4 +87,34 @@ describe('Header', () => {
     expect(fixture.nativeElement.querySelector('.tour-btn')).toBeNull();
     expect(fixture.nativeElement.querySelector('.badge')).toBeNull();
   });
+
+  it('opens notifications as a dialog that the bell and Escape close again', async () => {
+    TestBed.inject(AuthService).user.set({
+      ...maya,
+      workspace: { id: 's', name: 'Sample Office', isDemo: false },
+    });
+    const fixture = TestBed.createComponent(Header);
+    fixture.detectChanges();
+    http.expectOne('/api/notifications').flush({ unreadCount: 0, items: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const bell: HTMLButtonElement = fixture.nativeElement.querySelector('.ibtn');
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="Notifications"]');
+    bell.click();
+    fixture.detectChanges();
+    expect(bell.getAttribute('aria-expanded')).toBe('true');
+    expect(dialog()!.textContent).toContain("You're all caught up.");
+
+    bell.click();
+    fixture.detectChanges();
+    expect(dialog()).toBeNull();
+
+    bell.click();
+    fixture.detectChanges();
+    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog()).toBeNull();
+    expect(bell.getAttribute('aria-expanded')).toBe('false');
+  });
 });

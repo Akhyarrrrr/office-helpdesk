@@ -6,9 +6,13 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { A11yModule } from '@angular/cdk/a11y';
+import { CdkOverlayOrigin, ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { MatMenuModule } from '@angular/material/menu';
 import { DemoPerson, NotificationItem, NotificationKind } from '../api/api.models';
 import { DemoApi } from '../api/demo-api';
@@ -33,7 +37,7 @@ const notificationText: Record<NotificationKind, string> = {
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, MatMenuModule, Avatar, Icon],
+  imports: [RouterLink, RouterLinkActive, MatMenuModule, OverlayModule, A11yModule, Avatar, Icon],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })
@@ -62,6 +66,24 @@ export class Header {
   });
   protected readonly firstName = computed(() => this.user()?.displayName.split(' ')[0] ?? '');
 
+  /** Which header popover is open. Both are dialogs, not menus, so they use a plain overlay. */
+  protected readonly pop = signal<'tour' | 'bell' | null>(null);
+  protected readonly tourOrigin = viewChild<CdkOverlayOrigin>('tourOrigin');
+  protected readonly bellOrigin = viewChild<CdkOverlayOrigin>('bellOrigin');
+  protected readonly positions: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -8 },
+  ];
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** The board link stays current while a ticket from the board is open. */
+  protected readonly onBoard = computed(() => /^\/(board|tickets)(\/|\?|$)/.test(this.url()));
+
   constructor() {
     effect(() => {
       const id = this.user()?.id;
@@ -84,6 +106,29 @@ export class Header {
     });
   }
 
+  protected toggle(which: 'tour' | 'bell'): void {
+    this.pop.update((open) => (open === which ? null : which));
+  }
+
+  protected close(): void {
+    this.pop.set(null);
+  }
+
+  /** Clicks on the trigger itself are left to its own toggle. */
+  protected outside(event: MouseEvent, origin: CdkOverlayOrigin | undefined): void {
+    const trigger = origin?.elementRef.nativeElement as HTMLElement | undefined;
+    if (!trigger?.contains(event.target as Node)) this.close();
+  }
+
+  protected onKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') this.close();
+  }
+
+  protected hideTour(): void {
+    this.close();
+    this.tour.dismiss();
+  }
+
   protected text(item: NotificationItem): string {
     return notificationText[item.kind];
   }
@@ -93,6 +138,7 @@ export class Header {
   }
 
   protected async open(item: NotificationItem): Promise<void> {
+    this.close();
     try {
       if (!item.read) await this.notifications.markRead([item.id]);
     } catch {

@@ -393,6 +393,19 @@ a:hover {
   }
 }
 
+// Keyboard focus on Material menu items and selects, which drop the native outline.
+.mat-mdc-menu-item.cdk-keyboard-focused {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.mat-mdc-select.cdk-keyboard-focused,
+.mat-mdc-select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 @media (max-width: 1000px) {
   .page {
     padding: 32px 20px;

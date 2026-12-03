@@ -211,7 +211,7 @@
   padding: 8px 24px;
   li {
     display: grid;
-    grid-template-columns: 70px minmax(0, 1fr) auto auto auto 120px 90px;
+    grid-template-columns: 70px minmax(0, 1fr) 210px 72px 110px 90px;
     gap: 12px;
     align-items: center;
     padding: 14px 0;
@@ -223,6 +223,11 @@
       display: block;
       border: 0;
     }
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
   .who {
     display: flex;
@@ -250,9 +255,13 @@
   .board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .page-h {
+    flex-direction: column;
+    align-items: flex-start;
+  }
   .rows li {
     grid-template-columns: 70px minmax(0, 1fr) auto;
-    .chip,
+    .chips,
     app-prio,
     .who,
     .when {
